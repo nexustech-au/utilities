@@ -1,0 +1,38 @@
+{
+  "entityStatusCode": "80",
+  "entityName": "EXAMPLE HOLDINGS PTY LIMITED",
+  "nzbn": "9429000000024",
+  "entityTypeCode": "ASIC",
+  "entityTypeDescription": "Overseas ASIC Company",
+  "entityStatusDescription": "Removed",
+  "registrationDate": "2004-09-08T00:00:00.000+12:00",
+  "sourceRegister": "COMPANY",
+  "sourceRegisterUniqueIdentifier": "7654321",
+  "lastUpdatedDate": "2021-11-30T10:00:00.000+13:00",
+  "australianBusinessNumber": "88000014675",
+  "addresses": { "links": [], "addressList": [] },
+  "tradingNames": [],
+  "company-details": { "australianCompanyNumber": "000014675" },
+  "gstNumbers": [],
+  "entityNames": [
+    { "entityName": "EXAMPLE HOLDINGS PTY LIMITED", "startDate": "2012-01-01T00:00:00.000+13:00" },
+    {
+      "entityName": "EXAMPLE ORIGINAL PTY LIMITED",
+      "startDate": "2004-09-08T00:00:00.000+12:00",
+      "endDate": "2012-01-01T00:00:00.000+13:00"
+    }
+  ],
+  "entityStatuses": [
+    {
+      "entityStatusCode": "50",
+      "entityStatusDescription": "Registered",
+      "startDate": "2004-09-08T00:00:00.000+12:00",
+      "endDate": "2021-11-30T00:00:00.000+13:00"
+    },
+    {
+      "entityStatusCode": "80",
+      "entityStatusDescription": "Removed",
+      "startDate": "2021-11-30T00:00:00.000+13:00"
+    }
+  ]
+}

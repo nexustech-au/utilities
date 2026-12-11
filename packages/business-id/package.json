@@ -1,0 +1,65 @@
+{
+  "name": "@nexustech/business-id",
+  "version": "0.0.0",
+  "description": "Australian and New Zealand business identifiers: ABN, ACN, ARBN, ARSN, NZBN and GTIN checks, with ABR and NZBN register clients that normalise and cache their records.",
+  "keywords": [
+    "abn",
+    "acn",
+    "arbn",
+    "arsn",
+    "nzbn",
+    "ird",
+    "gst",
+    "gtin",
+    "gln",
+    "check-digit",
+    "australian-business-register",
+    "abr",
+    "abn-lookup",
+    "nzbn-api",
+    "business-number",
+    "australia",
+    "new-zealand",
+    "keyv",
+    "cloudflare-workers"
+  ],
+  "homepage": "https://github.com/nexustech-au/utilities/tree/main/packages/business-id#readme",
+  "bugs": {
+    "url": "https://github.com/nexustech-au/utilities/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nexustech-au/utilities.git",
+    "directory": "packages/business-id"
+  },
+  "license": "Apache-2.0",
+  "author": "Nexus Technology (https://nexustech.com.au)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --target browser --format esm --packages external && tsc -p tsconfig.build.json && bun ../../scripts/dts-extensions.ts dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "keyv": "^6.2.0"
+  }
+}

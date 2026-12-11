@@ -1,0 +1,109 @@
+{
+  "entityStatusCode": "50",
+  "entityName": "EXAMPLE TRADING LIMITED",
+  "nzbn": "9429000000017",
+  "entityTypeCode": "LTD",
+  "entityTypeDescription": "NZ Limited Company",
+  "entityStatusDescription": "Registered",
+  "registrationDate": "2010-05-17T00:00:00.000+12:00",
+  "sourceRegister": "COMPANY",
+  "sourceRegisterUniqueIdentifier": "1234567",
+  "lastUpdatedDate": "2026-03-21T09:15:42.000+13:00",
+  "australianBusinessNumber": "",
+  "emailAddresses": [],
+  "addresses": {
+    "links": [
+      {
+        "rel": "addresses",
+        "href": "https://api.business.govt.nz/gateway/nzbn/v5/entities/9429000000017/addresses",
+        "methods": ["GET"]
+      }
+    ],
+    "addressList": [
+      {
+        "uniqueIdentifier": "a1",
+        "startDate": "2010-05-17T00:00:00.000+12:00",
+        "endDate": "2018-02-27T00:00:00.000+13:00",
+        "careOf": "",
+        "address1": "1 Old Road",
+        "address2": "Te Aro",
+        "address3": "Wellington",
+        "address4": "",
+        "postCode": "6011",
+        "countryCode": "NZ",
+        "addressType": "REGISTERED",
+        "pafId": ""
+      },
+      {
+        "uniqueIdentifier": "a2",
+        "startDate": "2018-02-27T00:00:00.000+13:00",
+        "careOf": "",
+        "address1": "PO Box 12345",
+        "address2": "",
+        "address3": "Auckland",
+        "address4": "",
+        "postCode": "1141",
+        "countryCode": "NZ",
+        "addressType": "POSTAL",
+        "pafId": ""
+      },
+      {
+        "uniqueIdentifier": "a3",
+        "startDate": "2018-02-27T00:00:00.000+13:00",
+        "careOf": "",
+        "address1": "100 Example Street",
+        "address2": "Auckland Central",
+        "address3": "Auckland",
+        "address4": "",
+        "postCode": "1010",
+        "countryCode": "NZ",
+        "addressType": "REGISTERED",
+        "pafId": "1234567"
+      }
+    ]
+  },
+  "industryClassifications": [
+    {
+      "uniqueIdentifier": "c1",
+      "classificationCode": "M700010",
+      "classificationDescription": "Computer programming service"
+    }
+  ],
+  "phoneNumbers": [],
+  "websites": [],
+  "tradingNames": [
+    {
+      "uniqueIdentifier": "t1",
+      "name": "Example Trading",
+      "startDate": "2010-06-01T00:00:00.000+12:00"
+    },
+    {
+      "uniqueIdentifier": "t2",
+      "name": "Example Old Brand",
+      "startDate": "2011-01-10T00:00:00.000+13:00",
+      "endDate": "2015-08-31T00:00:00.000+12:00"
+    }
+  ],
+  "privacySettings": { "gstNumberPrivateInformation": false, "abnPrivateInformation": false },
+  "company-details": {
+    "annualReturnFilingMonth": 5,
+    "countryOfOrigin": "NZ",
+    "overseasCompany": "N",
+    "extensiveShareholding": false,
+    "stockExchangeListed": false,
+    "australianCompanyNumber": ""
+  },
+  "roles": [],
+  "tradingAreas": [],
+  "paymentBankAccounts": [],
+  "gstNumbers": [
+    {
+      "uniqueIdentifier": "g1",
+      "gstNumber": "96088373",
+      "purpose": "",
+      "startDate": "2010-07-01T00:00:00.000+12:00"
+    }
+  ],
+  "hibernationStatusCode": "",
+  "hibernationStatusDescription": ""
+}

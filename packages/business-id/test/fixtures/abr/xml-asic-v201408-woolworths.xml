@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ABRPayloadSearchResults xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://abr.business.gov.au/ABRXMLSearch/">
+  <request>
+    <identifierSearchRequest>
+      <authenticationGUID>00000000-0000-0000-0000-000000000000</authenticationGUID>
+      <identifierType>ASIC</identifierType>
+      <identifierValue>000014675</identifierValue>
+      <history>N</history>
+    </identifierSearchRequest>
+  </request>
+  <response>
+    <usageStatement>The Registrar of the ABR monitors the quality of the information available on this website and updates the information regularly. However, neither the Registrar of the ABR nor the Commonwealth guarantee that the information available through this service (including search results) is accurate, up to date, complete or accept any liability arising from the use of or reliance upon this site.</usageStatement>
+    <dateRegisterLastUpdated>2026-12-12</dateRegisterLastUpdated>
+    <dateTimeRetrieved>2026-12-12T10:19:20.0741654+11:00</dateTimeRetrieved>
+    <businessEntity201408>
+      <recordLastUpdatedDate>2026-09-15</recordLastUpdatedDate>
+      <ABN>
+        <identifierValue>88000014675</identifierValue>
+        <isCurrentIndicator>Y</isCurrentIndicator>
+        <replacedFrom>0001-01-01</replacedFrom>
+      </ABN>
+      <entityStatus>
+        <entityStatusCode>Active</entityStatusCode>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </entityStatus>
+      <ASICNumber>000014675</ASICNumber>
+      <entityType>
+        <entityTypeCode>PUB</entityTypeCode>
+        <entityDescription>Australian Public Company</entityDescription>
+      </entityType>
+      <goodsAndServicesTax>
+        <effectiveFrom>2000-07-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </goodsAndServicesTax>
+      <mainName>
+        <organisationName>WOOLWORTHS GROUP LIMITED</organisationName>
+        <effectiveFrom>2017-12-08</effectiveFrom>
+      </mainName>
+      <mainTradingName>
+        <organisationName>WOOLWORTHS</organisationName>
+        <effectiveFrom>2000-07-03</effectiveFrom>
+      </mainTradingName>
+      <otherTradingName>
+        <organisationName>DICK SMITH ELECTRONICS</organisationName>
+        <effectiveFrom>2009-09-28</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>BWS-BEER WINE SPIRITS</organisationName>
+        <effectiveFrom>2004-08-16</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>DAN MURPHYS</organisationName>
+        <effectiveFrom>2004-08-16</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>FIRST ESTATE WINE MERCHANT</organisationName>
+        <effectiveFrom>2004-08-16</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>2 Cool Products</organisationName>
+        <effectiveFrom>2004-02-06</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>Advantage Lakeside Liquor</organisationName>
+        <effectiveFrom>2004-02-06</effectiveFrom>
+      </otherTradingName>
+      <mainBusinessPhysicalAddress>
+        <stateCode>NSW</stateCode>
+        <postcode>2153</postcode>
+        <effectiveFrom>2014-09-24</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <businessName>
+        <organisationName>Woolworths Business</organisationName>
+        <effectiveFrom>2026-09-15</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>The Business Grocer</organisationName>
+        <effectiveFrom>2026-01-23</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>Everyday Gifting</organisationName>
+        <effectiveFrom>2025-12-01</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>Everyday Internet</organisationName>
+        <effectiveFrom>2025-07-04</effectiveFrom>
+      </businessName>
+    </businessEntity201408>
+  </response>
+</ABRPayloadSearchResults>
