@@ -1,0 +1,56 @@
+{
+  "name": "@nexustech/au-banking",
+  "version": "0.0.0",
+  "description": "Australian banking: BSB and account checks, BPAY biller codes and CRN check digits, and ABA (direct entry) files.",
+  "keywords": [
+    "australia",
+    "bsb",
+    "bank-account",
+    "bpay",
+    "crn",
+    "check-digit",
+    "luhn",
+    "aba",
+    "cemtex",
+    "direct-entry",
+    "becs",
+    "auspaynet",
+    "payments"
+  ],
+  "homepage": "https://github.com/nexustech-au/utilities/tree/main/packages/au-banking#readme",
+  "bugs": {
+    "url": "https://github.com/nexustech-au/utilities/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nexustech-au/utilities.git",
+    "directory": "packages/au-banking"
+  },
+  "license": "Apache-2.0",
+  "author": "Nexus Technology (https://nexustech.com.au)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --target browser --format esm --packages external && tsc -p tsconfig.build.json && bun ../../scripts/dts-extensions.ts dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
