@@ -1,0 +1,58 @@
+{
+  "name": "@nexustech/au-contact",
+  "version": "0.0.0",
+  "description": "Australian contact details: phone numbers normalised for storage and display with country allow and deny lists, and addresses in one consistent shape with postcode and state checks.",
+  "keywords": [
+    "australia",
+    "australian",
+    "phone",
+    "phone-number",
+    "e164",
+    "acma",
+    "sms-pumping",
+    "toll-fraud",
+    "address",
+    "address-normalisation",
+    "postcode",
+    "australia-post",
+    "g-naf",
+    "new-zealand",
+    "cloudflare-workers"
+  ],
+  "homepage": "https://github.com/nexustech-au/utilities/tree/main/packages/au-contact#readme",
+  "bugs": {
+    "url": "https://github.com/nexustech-au/utilities/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nexustech-au/utilities.git",
+    "directory": "packages/au-contact"
+  },
+  "license": "Apache-2.0",
+  "author": "Nexus Technology (https://nexustech.com.au)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --target browser --format esm --packages external && tsc -p tsconfig.build.json && bun ../../scripts/dts-extensions.ts dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
