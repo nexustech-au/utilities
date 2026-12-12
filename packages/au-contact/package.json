@@ -1,6 +1,6 @@
 {
   "name": "@nexustech/au-contact",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Australian contact details: phone numbers normalised for storage and display with country allow and deny lists, and addresses in one consistent shape with postcode and state checks.",
   "keywords": [
     "australia",

@@ -1,6 +1,6 @@
 {
   "name": "@nexustech/convert",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Case conversion for strings and object keys, such as snake_case API payloads to camelCase, with exceptions.",
   "keywords": [
     "case",

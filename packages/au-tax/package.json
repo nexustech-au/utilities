@@ -1,6 +1,6 @@
 {
   "name": "@nexustech/au-tax",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Australian GST in integer cents: inclusive and exclusive splits that always add up, BAS labels such as G10 and G11, and TFN checks.",
   "keywords": [
     "australia",
