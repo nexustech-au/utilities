@@ -1,4 +1,4 @@
-import { type AuState, localityKey } from "./states";
+import { type AuState, externalTerritory, localityKey, type StateCode } from "./states";
 
 // Postcode ranges by state, including the PO box and large-volume-receiver ranges
 // (1000-1999 NSW, 8000-8999 VIC, 9000-9999 QLD, 5800-5999 SA, 6800-6999 WA, 7800-7999 TAS,
@@ -164,11 +164,17 @@ export type StateCertainty = "certain" | "ambiguous" | "unknown";
 
 /** The state for a postcode, with the other states it could be. */
 export interface StateInference {
-  /** The state, when certain, or the most likely state when ambiguous. */
+  /** The Australia Post state, when certain, or the most likely state when ambiguous. */
   state: AuState | undefined;
   certainty: StateCertainty;
-  /** Every state the postcode (and suburb) could be in. */
+  /** Every Australia Post state the postcode (and suburb) could be in. */
   candidates: AuState[];
+  /**
+   * Every code an address with this postcode (and suburb) may correctly carry: the
+   * candidates, plus "OT" for the external territories and Jervis Bay, "JBT" for Jervis
+   * Bay, and NSW for Jervis Bay, whose postcode is otherwise NSW.
+   */
+  accepted: StateCode[];
 }
 
 /**
@@ -177,10 +183,27 @@ export interface StateInference {
  */
 export function inferState(postcode: string | number, suburb?: string): StateInference {
   const code = normalisePostcode(postcode);
-  const state = code === undefined ? undefined : rangeState(code);
-  if (code === undefined || state === undefined) {
-    return { state: undefined, certainty: "unknown", candidates: [] };
+  const base = code === undefined ? undefined : baseInference(code, suburb);
+  if (code === undefined || base === undefined) {
+    return { state: undefined, certainty: "unknown", candidates: [], accepted: [] };
   }
+  const accepted = new Set<StateCode>(base.candidates);
+  const territory = externalTerritory(code, suburb);
+  // Without a suburb, 2540 may be Jervis Bay Territory.
+  if (territory || (code === "2540" && !suburb)) accepted.add("OT");
+  if (territory === "JBT" || (code === "2540" && !suburb)) {
+    accepted.add("JBT");
+    accepted.add("NSW");
+  }
+  return { ...base, accepted: [...accepted] };
+}
+
+function baseInference(
+  code: string,
+  suburb: string | undefined,
+): Omit<StateInference, "accepted"> | undefined {
+  const state = rangeState(code);
+  if (state === undefined) return undefined;
   const shared = SHARED[code];
   if (!shared) return { state, certainty: "certain", candidates: [state] };
 

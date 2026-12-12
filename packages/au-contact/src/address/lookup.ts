@@ -1,5 +1,6 @@
 import type { Address, AddressIssue } from "./address";
-import { type AuState, localityKey, parseState } from "./states";
+import { inferState } from "./postcodes";
+import { type AuState, externalTerritory, localityKey, parseState } from "./states";
 import { fixCase } from "./street";
 
 /** A suburb, town or locality, with its state and postcode. */
@@ -202,7 +203,13 @@ export async function checkAddressOnline(
   }
 
   const matches = localities.filter((l) => localityKey(l.suburb) === key);
-  if (matches.some((l) => l.state === address.state)) {
+  // Australia Post files the territories under a state; OT, JBT or no state also fit there.
+  const fits = (l: Locality): boolean =>
+    l.state === address.state ||
+    (address.state === ""
+      ? externalTerritory(l.postcode, l.suburb) !== undefined
+      : inferState(l.postcode, l.suburb).accepted.includes(address.state));
+  if (matches.some(fits)) {
     return { checked: true, ok: true, issues: [], candidates: [] };
   }
   if (matches.length > 0) {
@@ -223,7 +230,7 @@ export async function checkAddressOnline(
 
   let candidates: Locality[] = [];
   try {
-    candidates = await lookup.postcodesForSuburb(address.suburb, address.state || undefined);
+    candidates = await lookup.postcodesForSuburb(address.suburb, parseState(address.state));
   } catch {
     // The first lookup worked; suggestions are a bonus.
   }

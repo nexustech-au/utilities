@@ -39,6 +39,8 @@ export {
   type ExternalTerritory,
   externalTerritory,
   parseState,
+  parseStateCode,
+  type StateCode,
 } from "./address/states";
 export {
   lookupStreetType,

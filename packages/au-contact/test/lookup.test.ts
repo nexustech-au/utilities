@@ -225,6 +225,22 @@ describe("checkAddressOnline", () => {
     expect(result.candidates).toHaveLength(1);
   });
 
+  test("territory codes fit where Australia Post files the territory under a state", async () => {
+    const territories = memoryLookup([
+      { suburb: "Christmas Island", state: "WA", postcode: "6798" },
+      { suburb: "Norfolk Island", state: "NSW", postcode: "2899" },
+      { suburb: "Jervis Bay", state: "ACT", postcode: "2540" },
+    ]);
+    const at = (suburb: string, postcode: string, state: Address["state"]) =>
+      checkAddressOnline({ ...stKilda, suburb, postcode, state }, territories);
+    expect((await at("Christmas Island", "6798", "OT")).ok).toBe(true);
+    expect((await at("Norfolk Island", "2899", "")).ok).toBe(true);
+    expect((await at("Jervis Bay", "2540", "JBT")).ok).toBe(true);
+    expect((await at("Jervis Bay", "2540", "NSW")).ok).toBe(true);
+    expect((await at("Christmas Island", "6798", "QLD")).ok).toBe(false);
+    expect((await at("St Kilda", "3182", "")).ok).toBe(false);
+  });
+
   test("suburb not in the postcode suggests its postcodes", async () => {
     const result = await checkAddressOnline({ ...stKilda, postcode: "3183" }, memoryLookup(data));
     expect(result.issues[0]?.code).toBe("suburb-postcode-mismatch");

@@ -1,5 +1,5 @@
 import { inferState, normalisePostcode } from "./postcodes";
-import { type AuState, parseState } from "./states";
+import { externalTerritory, parseStateCode, type StateCode } from "./states";
 import { fixCase, isDesignatorOnly, parseStreetLine, type StreetTypeStyle } from "./street";
 
 /** An address in the shape used across our products. */
@@ -8,8 +8,11 @@ export interface Address {
   addressLine: string[];
   /** Suburb, town or locality. */
   suburb: string;
-  /** State or territory, as Australia Post writes it. */
-  state: AuState;
+  /**
+   * State or territory, as given: an Australia Post code, or "OT" or "JBT". Filled from
+   * the postcode only when none was given and the postcode settles it; empty when unknown.
+   */
+  state: StateCode | "";
   /** Four digits, with leading zeros: "0800". */
   postcode: string;
   /** ISO 3166-1 alpha-2 country code: "AU". */
@@ -61,7 +64,10 @@ const MAX_LINE = 40;
 
 const AUSTRALIA = /^(?:AU|AUS|AUSTRALIA|COMMONWEALTH OF AUSTRALIA)$/i;
 
-/** Clean and canonicalise address lines, joining "Unit 2" to the street line after it. */
+/**
+ * Clean and canonicalise address lines, joining "Unit 2" or "Level 7" lines to the street
+ * line after them.
+ */
 export function normaliseAddressLines(
   lines: string | readonly string[],
   options: NormaliseOptions = {},
@@ -73,10 +79,13 @@ export function normaliseAddressLines(
   const out: string[] = [];
   for (let i = 0; i < raw.length; i++) {
     let line = raw[i] ?? "";
-    const next = raw[i + 1];
-    if (next !== undefined && isDesignatorOnly(line) && /^\d/.test(next)) {
-      line = `${line} ${next}`;
+    let next = raw[i + 1];
+    while (next !== undefined && isDesignatorOnly(line)) {
+      const merged = `${line} ${next}`;
+      if (!/^\d/.test(next) && !isDesignatorOnly(merged)) break;
+      line = merged;
       i++;
+      next = raw[i + 1];
     }
     out.push(parseStreetLine(line, options.streetTypes).text);
   }
@@ -91,8 +100,12 @@ function normaliseSuburb(suburb: string): string {
 /**
  * Normalise an address from loose input or a single line of text, and report what's wrong.
  * Accepts state names ("Queensland", "Qld"), numeric postcodes (800 becomes "0800"),
- * any case and extra whitespace. A state that doesn't match the postcode is an error only
- * when the postcode settles the state; for cross-border postcodes it's a warning.
+ * any case and extra whitespace.
+ *
+ * The state is validated, never rewritten. Any code that fits the postcode is accepted,
+ * including either state for a postcode that crosses a border, and ACT, NSW, JBT or OT for
+ * Jervis Bay. A state that doesn't fit is an error only when the postcode and suburb settle
+ * the state; otherwise it's a warning.
  */
 export function normaliseAddress(
   input: AddressInput | string,
@@ -146,33 +159,40 @@ export function normaliseAddress(
   }
 
   const stateText = (input.state ?? "").trim();
-  let state = parseState(stateText);
+  let state: StateCode | "" = "";
   if (!stateText) {
-    if (inferred.certainty === "certain") state = inferred.state;
-    else issues.push(required("state", "A state is required"));
-  } else if (!state) {
-    // "OT" and "JBT" are G-NAF and ABS codes; Australia Post uses ACT, WA or NSW.
-    state = inferred.state;
-    issues.push({
-      field: "state",
-      code: "unknown-state",
-      message: state
-        ? `"${stateText}" is not an Australia Post state code; using ${state} from the postcode`
-        : `"${stateText}" is not an Australian state or territory`,
-      severity: state ? "warning" : "error",
-    });
-  } else if (inferred.certainty !== "unknown" && !inferred.candidates.includes(state)) {
-    const certain = inferred.certainty === "certain";
-    issues.push({
-      field: "state",
-      code: "state-postcode-mismatch",
-      message: `Postcode ${postcode} is in ${inferred.candidates.join(" or ")}, not ${state}`,
-      severity: certain ? "error" : "warning",
-    });
+    // The external territories are often addressed with no state at all.
+    if (inferred.certainty === "certain" && !externalTerritory(postcode, suburb)) {
+      state = inferred.state ?? "";
+    } else if (!externalTerritory(postcode, suburb)) {
+      issues.push(required("state", "A state is required"));
+    }
+  } else {
+    const parsed = parseStateCode(stateText);
+    if (!parsed) {
+      const hint =
+        inferred.certainty === "certain" ? `; postcode ${postcode} is ${inferred.state}` : "";
+      issues.push({
+        field: "state",
+        code: "unknown-state",
+        message: `"${stateText}" is not an Australian state or territory${hint}`,
+        severity: "error",
+      });
+    } else {
+      state = parsed;
+      if (inferred.certainty !== "unknown" && !inferred.accepted.includes(parsed)) {
+        issues.push({
+          field: "state",
+          code: "state-postcode-mismatch",
+          message: `Postcode ${postcode} is in ${inferred.accepted.join(" or ")}, not ${parsed}`,
+          severity: inferred.certainty === "certain" ? "error" : "warning",
+        });
+      }
+    }
   }
 
   return {
-    address: { addressLine, suburb, state: state ?? ("" as AuState), postcode, country },
+    address: { addressLine, suburb, state, postcode, country },
     issues,
     valid: !issues.some((issue) => issue.severity === "error"),
   };

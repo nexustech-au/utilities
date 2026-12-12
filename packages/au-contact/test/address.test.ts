@@ -39,19 +39,22 @@ describe("parseStreetLine", () => {
     ["15 The Avenue North", "15 The Avenue North"],
     ["11b Waterman Ave", "11B Waterman Avenue"],
     ["101 - 105 Wentworth Rd", "101-105 Wentworth Road"],
-    ["2/15 Pine St", "2/15 Pine Street"],
-    ["2 / 15 Pine St", "2/15 Pine Street"],
-    ["U2/15 Pine St", "Unit 2 15 Pine Street"],
-    ["Unit 2 / 15 Pine Street", "Unit 2 15 Pine Street"],
-    ["unit 2 15 pine street", "Unit 2 15 Pine Street"],
-    ["Apt 5 12 Pine St", "Apartment 5 12 Pine Street"],
-    ["Suite 304/100 King St", "Suite 304 100 King Street"],
-    ["Shop 4 12 Mall Rd", "Shop 4 12 Mall Road"],
-    ["Lvl 3 100 King St", "Level 3 100 King Street"],
-    ["L7 17 Jones St", "Level 7 17 Jones Street"],
-    ["Level 7 Suite 3 17 Jones St", "Level 7 Suite 3 17 Jones Street"],
-    ["Ground Floor 17 Jones St", "Ground Floor 17 Jones Street"],
-    ["Basement 2 17 Jones St", "Basement 2 17 Jones Street"],
+    ["2/15 Pine St", "Unit 2, 15 Pine Street"],
+    ["2 / 15 Pine St", "Unit 2, 15 Pine Street"],
+    ["2/15 main st", "Unit 2, 15 Main Street"],
+    ["G/15 Pine St", "Unit G, 15 Pine Street"],
+    ["Unit 2, 15 Pine Street", "Unit 2, 15 Pine Street"],
+    ["U2/15 Pine St", "Unit 2, 15 Pine Street"],
+    ["Unit 2 / 15 Pine Street", "Unit 2, 15 Pine Street"],
+    ["unit 2 15 pine street", "Unit 2, 15 Pine Street"],
+    ["Apt 5 12 Pine St", "Apartment 5, 12 Pine Street"],
+    ["Suite 304/100 King St", "Suite 304, 100 King Street"],
+    ["Shop 4 12 Mall Rd", "Shop 4, 12 Mall Road"],
+    ["Lvl 3 100 King St", "Level 3, 100 King Street"],
+    ["L7 17 Jones St", "Level 7, 17 Jones Street"],
+    ["Level 7 Suite 3 17 Jones St", "Level 7, Suite 3, 17 Jones Street"],
+    ["Ground Floor 17 Jones St", "Ground Floor, 17 Jones Street"],
+    ["Basement 2 17 Jones St", "Basement 2, 17 Jones Street"],
     ["Lot 17 Jones St", "Lot 17 Jones Street"],
     ["15 O'connor st", "15 O'connor Street"],
     ["15 o'connor st", "15 O'Connor Street"],
@@ -71,7 +74,7 @@ describe("parseStreetLine", () => {
       name: "Smith",
       type: "Street",
       suffix: "North",
-      text: "Level 7 Unit 2 15 Smith Street North",
+      text: "Level 7, Unit 2, 15 Smith Street North",
     });
   });
 
@@ -96,7 +99,7 @@ describe("parseStreetLine", () => {
     });
     expect(parseStreetLine("Cnr Smith St and Jones Rd").text).toBe("Cnr Smith St and Jones Rd");
     expect(parseStreetLine("F Street").kind).toBe("other");
-    expect(parseStreetLine("Level 3 Travel World House").text).toBe("Level 3 Travel World House");
+    expect(parseStreetLine("Level 3 Travel World House").text).toBe("Level 3, Travel World House");
     expect(parseStreetLine("Foo 3 Smith St").kind).toBe("other");
   });
 
@@ -216,7 +219,7 @@ describe("postcodes", () => {
   ];
   for (const [postcode, state] of ranges) {
     test(`${postcode} is ${state}`, () => {
-      expect(inferState(postcode)).toEqual({
+      expect(inferState(postcode)).toMatchObject({
         state: state as never,
         certainty: "certain",
         candidates: [state as never],
@@ -225,7 +228,12 @@ describe("postcodes", () => {
   }
 
   test("unknown postcodes", () => {
-    expect(inferState("0100")).toEqual({ state: undefined, certainty: "unknown", candidates: [] });
+    expect(inferState("0100")).toEqual({
+      state: undefined,
+      certainty: "unknown",
+      candidates: [],
+      accepted: [],
+    });
     expect(inferState("nope").certainty).toBe("unknown");
   });
 
@@ -271,6 +279,7 @@ describe("postcodes", () => {
       state: "NSW",
       certainty: "ambiguous",
       candidates: ["NSW", "QLD"],
+      accepted: ["NSW", "QLD"],
     });
     expect(inferState("2620", "Williamsdale").candidates).toEqual(["ACT", "NSW"]);
     expect(inferState("4385", "Texas").certainty).toBe("ambiguous");
@@ -282,9 +291,21 @@ describe("postcodes", () => {
       state: "NT",
       certainty: "ambiguous",
       candidates: ["NT", "SA", "WA"],
+      accepted: ["NT", "SA", "WA"],
     });
     expect(inferState(872).candidates).toEqual(["NT", "SA", "WA"]);
     expect(inferState("2540", "").candidates).toEqual(["NSW", "ACT"]);
+  });
+
+  test("territories accept their state, OT and JBT", () => {
+    expect(inferState("2540", "Jervis Bay").accepted).toEqual(["ACT", "OT", "JBT", "NSW"]);
+    expect(inferState("2540").accepted).toEqual(["NSW", "ACT", "OT", "JBT"]);
+    expect(inferState("2540", "Huskisson").accepted).toEqual(["NSW"]);
+    expect(inferState("6798").accepted).toEqual(["WA", "OT"]);
+    expect(inferState("6799", "Home Island").accepted).toEqual(["WA", "OT"]);
+    expect(inferState("2899").accepted).toEqual(["NSW", "OT"]);
+    expect(inferState("4385", "Texas").accepted).toEqual(["NSW", "QLD"]);
+    expect(inferState("2600").accepted).toEqual(["ACT"]);
   });
 });
 
@@ -299,7 +320,7 @@ describe("normaliseAddress", () => {
     });
     expect(result).toEqual({
       address: {
-        addressLine: ["Unit 2 15 Smith Street"],
+        addressLine: ["Unit 2, 15 Smith Street"],
         suburb: "St Kilda",
         state: "VIC",
         postcode: "3182",
@@ -402,15 +423,78 @@ describe("normaliseAddress", () => {
     expect(issues).toEqual([]);
   });
 
-  test("G-NAF's OT becomes the Australia Post state, with a warning", () => {
+  test("territory addresses keep the state they were given", () => {
+    for (const state of ["OT", "WA"]) {
+      const { address, issues } = normaliseAddress({
+        addressLine: "1 Gaze Rd",
+        suburb: "Christmas Island",
+        state,
+        postcode: "6798",
+      });
+      expect(address.state).toBe(state as never);
+      expect(issues).toEqual([]);
+    }
+    for (const state of ["ACT", "JBT", "OT", "NSW", "Jervis Bay Territory"]) {
+      const { address, issues } = normaliseAddress({
+        addressLine: "1 Naval College Rd",
+        suburb: "HMAS Creswell",
+        state,
+        postcode: "2540",
+      });
+      expect(address.state).toBe(state === "Jervis Bay Territory" ? "JBT" : (state as never));
+      expect(issues).toEqual([]);
+    }
+  });
+
+  test("a territory address needs no state", () => {
     const { address, issues } = normaliseAddress({
-      addressLine: "1 Gaze Rd",
-      suburb: "Christmas Island",
-      state: "OT",
-      postcode: "6798",
+      addressLine: "1 Taylors Rd",
+      suburb: "Norfolk Island",
+      postcode: "2899",
     });
-    expect(address.state).toBe("WA");
-    expect(issues[0]).toMatchObject({ code: "unknown-state", severity: "warning" });
+    expect(address.state).toBe("");
+    expect(issues).toEqual([]);
+  });
+
+  test("OT outside the territories is a mismatch", () => {
+    const { issues, valid } = normaliseAddress({
+      addressLine: "1 Main St",
+      suburb: "Brisbane",
+      state: "OT",
+      postcode: "4000",
+    });
+    expect(valid).toBe(false);
+    expect(issues[0]?.message).toBe("Postcode 4000 is in QLD, not OT");
+  });
+
+  test("Texas is fine in either state, and other states are only a warning there", () => {
+    for (const state of ["QLD", "NSW"]) {
+      const { issues } = normaliseAddress({
+        addressLine: "1 High St",
+        suburb: "Texas",
+        state,
+        postcode: "4385",
+      });
+      expect(issues).toEqual([]);
+    }
+  });
+
+  test("an unknown state is an error, and is not replaced", () => {
+    const { address, issues } = normaliseAddress({
+      addressLine: "1 Main St",
+      suburb: "Brisbane",
+      state: "Qeensland",
+      postcode: "4000",
+    });
+    expect(address.state).toBe("");
+    expect(issues).toEqual([
+      {
+        field: "state",
+        code: "unknown-state",
+        message: '"Qeensland" is not an Australian state or territory; postcode 4000 is QLD',
+        severity: "error",
+      },
+    ]);
   });
 
   test("an unknown state with no postcode to go on is an error", () => {
@@ -457,8 +541,14 @@ describe("normaliseAddress", () => {
 
 describe("normaliseAddressLines", () => {
   test("joins a unit line to the street line", () => {
-    expect(normaliseAddressLines(["Unit 2", "15 Smith St"])).toEqual(["Unit 2 15 Smith Street"]);
-    expect(normaliseAddressLines("Level 7\n17 Jones St")).toEqual(["Level 7 17 Jones Street"]);
+    expect(normaliseAddressLines(["Unit 2", "15 Smith St"])).toEqual(["Unit 2, 15 Smith Street"]);
+    expect(normaliseAddressLines("Level 7\n17 Jones St")).toEqual(["Level 7, 17 Jones Street"]);
+    expect(normaliseAddressLines("Level 7, Unit 2, 17 Jones St")).toEqual([
+      "Level 7, Unit 2, 17 Jones Street",
+    ]);
+    expect(normaliseAddressLines(normaliseAddressLines("2/15 Main St"))).toEqual([
+      "Unit 2, 15 Main Street",
+    ]);
     expect(normaliseAddressLines(["Suite 3", "Travel World House"])).toEqual([
       "Suite 3",
       "Travel World House",
@@ -469,7 +559,7 @@ describe("normaliseAddressLines", () => {
 
 describe("parseAddress", () => {
   const cases: Array<[string, string[], string, string, string]> = [
-    ["U2/15 Smith St, St Kilda VIC 3182", ["Unit 2 15 Smith Street"], "St Kilda", "VIC", "3182"],
+    ["U2/15 Smith St, St Kilda VIC 3182", ["Unit 2, 15 Smith Street"], "St Kilda", "VIC", "3182"],
     ["PO Box 123, Fortitude Valley QLD 4006", ["PO Box 123"], "Fortitude Valley", "QLD", "4006"],
     ["PO Box 123 Fortitude Valley QLD 4006", ["PO Box 123"], "Fortitude Valley", "QLD", "4006"],
     [
@@ -485,7 +575,7 @@ describe("parseAddress", () => {
     ["10 Esplanade, Darwin NT 800", ["10 Esplanade"], "Darwin", "NT", "0800"],
     [
       "Travel World House, Level 7 17 Jones St, North Sydney, New South Wales 2060, Australia",
-      ["Travel World House", "Level 7 17 Jones Street"],
+      ["Travel World House", "Level 7, 17 Jones Street"],
       "North Sydney",
       "NSW",
       "2060",
@@ -524,7 +614,7 @@ describe("parseAddress", () => {
 
 describe("formatAddress", () => {
   const address = {
-    addressLine: ["Unit 2 15 Smith Street"],
+    addressLine: ["Unit 2, 15 Smith Street"],
     suburb: "St Kilda",
     state: "VIC" as const,
     postcode: "3182",
@@ -532,18 +622,18 @@ describe("formatAddress", () => {
   };
 
   test("lines", () => {
-    expect(formatAddress(address)).toBe("Unit 2 15 Smith Street\nSt Kilda VIC 3182");
-    expect(formatAddress(address, "lines")).toBe("Unit 2 15 Smith Street\nSt Kilda VIC 3182");
+    expect(formatAddress(address)).toBe("Unit 2, 15 Smith Street\nSt Kilda VIC 3182");
+    expect(formatAddress(address, "lines")).toBe("Unit 2, 15 Smith Street\nSt Kilda VIC 3182");
   });
 
   test("single", () => {
-    expect(formatAddress(address, "single")).toBe("Unit 2 15 Smith Street, St Kilda VIC 3182");
+    expect(formatAddress(address, "single")).toBe("Unit 2, 15 Smith Street, St Kilda VIC 3182");
   });
 
   test("envelope", () => {
-    expect(formatAddress(address, "envelope")).toBe("Unit 2 15 Smith Street\nST KILDA VIC 3182");
+    expect(formatAddress(address, "envelope")).toBe("Unit 2, 15 Smith Street\nST KILDA VIC 3182");
     expect(formatAddress({ ...address, country: "NZ" }, "envelope")).toBe(
-      "Unit 2 15 Smith Street\nST KILDA VIC 3182\nNZ",
+      "Unit 2, 15 Smith Street\nST KILDA VIC 3182\nNZ",
     );
   });
 

@@ -4,10 +4,16 @@
  * Australia Post has no code for the external territories or Jervis Bay. It addresses
  * Jervis Bay Territory as ACT (2540), Christmas Island and the Cocos (Keeling) Islands as
  * WA (6798, 6799) and Norfolk Island as NSW (2899). G-NAF and the ABS group all four as
- * "OT" (Other Territories). These codes follow Australia Post, because the address is for
- * delivery. Use {@link externalTerritory} to find the territory behind an address.
+ * "OT" (Other Territories). See {@link StateCode} for the codes an address may carry.
  */
 export type AuState = "NSW" | "VIC" | "QLD" | "SA" | "WA" | "TAS" | "NT" | "ACT";
+
+/**
+ * A state code as written on an address: an Australia Post code, or "OT" (G-NAF and ABS)
+ * or "JBT" (Jervis Bay Territory) for the territories Australia Post files under a state.
+ * Addresses keep the code they were given; validation accepts any code that fits.
+ */
+export type StateCode = AuState | "OT" | "JBT";
 
 /** Every state and territory code, in the order Australia Post lists them. */
 export const AU_STATES: readonly AuState[] = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
@@ -38,13 +44,25 @@ const ALIASES: Record<string, AuState> = {
 };
 
 /**
- * Read a state from loose input: "qld", "Q.L.D.", "Queensland", "Western Australia".
- * Returns undefined for anything else, including "OT" and "JBT".
+ * Read an Australia Post state from loose input: "qld", "Q.L.D.", "Queensland",
+ * "Western Australia". Returns undefined for anything else, including "OT" and "JBT".
  */
 export function parseState(input: string): AuState | undefined {
   const key = input.toUpperCase().replace(/[^A-Z]/g, "");
   if ((AU_STATES as readonly string[]).includes(key)) return key as AuState;
   return ALIASES[key];
+}
+
+const TERRITORY_ALIASES: Record<string, StateCode> = {
+  OT: "OT",
+  OTHERTERRITORIES: "OT",
+  JBT: "JBT",
+  JERVISBAYTERRITORY: "JBT",
+};
+
+/** Like {@link parseState}, but also reads "OT" and "JBT" (and their names). */
+export function parseStateCode(input: string): StateCode | undefined {
+  return parseState(input) ?? TERRITORY_ALIASES[input.toUpperCase().replace(/[^A-Z]/g, "")];
 }
 
 /** An external territory or Jervis Bay, which G-NAF and the ABS file under "OT". */

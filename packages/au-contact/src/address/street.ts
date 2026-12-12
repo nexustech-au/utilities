@@ -6,7 +6,9 @@
 // - Australia Post "Address Presentation Standards": abbreviations for common thoroughfare
 //   types (AVE, CRES and BVD differ from G-NAF's AV and CR), complex sub-unit types,
 //   floor and level types and postal delivery types. It puts the level and unit on the
-//   street line, before the number ("Level 7 17 Jones St"), with no punctuation.
+//   street line, before the number ("Level 7 17 Jones St"), with no punctuation. We put a
+//   comma after each ("Level 7, Unit 2, 17 Jones Street") so the unit and street numbers
+//   can't run together; "2/17" is read as "Unit 2, 17".
 // - Street suffixes: G-NAF STREET_SUFFIX_AUT (table 50).
 
 /** How street types are written in output. */
@@ -186,9 +188,9 @@ export interface StreetLine {
   kind: "street" | "postal" | "unit" | "other";
   /** "Level 7", "Ground Floor". */
   level?: string;
-  /** "Unit 2", "Shop 4". A bare "2/15" keeps the unit in `number`. */
+  /** "Unit 2", "Shop 4". A bare "2/15" is read as "Unit 2". */
   unit?: string;
-  /** "15", "15-17", "11B", "2/15" or "Lot 17". */
+  /** "15", "15-17", "11B" or "Lot 17". */
   number?: string;
   /** Street name, without its type: "Smith", "St Kilda". */
   name?: string;
@@ -260,14 +262,14 @@ function parseLevelPrefix(s: string): { label: string; rest: string } | undefine
   return { label: `${type} ${(match[2] ?? "").toUpperCase()}`, rest: s.slice(match[0].length) };
 }
 
+// The level and unit come first, each followed by a comma: "Level 7, Unit 2, 15 Smith Street".
 function render(parts: Omit<StreetLine, "text" | "kind">, style: StreetTypeStyle): string {
   let type = parts.type;
   if (type && style === "abbreviated") {
     type = titleWord(lookupStreetType(type)?.abbreviation ?? type);
   }
-  return [parts.level, parts.unit, parts.number, parts.name, type, parts.suffix]
-    .filter((part) => part)
-    .join(" ");
+  const street = [parts.number, parts.name, type, parts.suffix].filter((part) => part).join(" ");
+  return [parts.level, parts.unit, street].filter((part) => part).join(", ");
 }
 
 /**
@@ -307,11 +309,13 @@ export function parseStreetLine(line: string, style: StreetTypeStyle = "full"): 
     if (rest === "" && (parts.level || parts.unit)) {
       return { kind: "unit", ...parts, text: render(parts, style) };
     }
-    const text = [parts.level, parts.unit, fixCase(rest)].filter((part) => part).join(" ");
+    const text = [parts.level, parts.unit, fixCase(rest)].filter((part) => part).join(", ");
     return { kind: "other", text };
   }
+  // A bare "2/15" is unit 2 at number 15.
+  if (slash) parts.unit = `Unit ${(slash[1] ?? "").toUpperCase()}`;
   parts.number = slash
-    ? `${(slash[1] ?? "").toUpperCase()}/${(slash[2] ?? "").toUpperCase()}`
+    ? (slash[2] ?? "").toUpperCase()
     : `${number[1] ? "Lot " : ""}${(number[2] ?? "").toUpperCase()}`;
 
   const words = fixCase(rest.slice(number[0].length).trim()).split(" ").filter(Boolean);

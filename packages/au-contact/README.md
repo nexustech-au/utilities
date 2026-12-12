@@ -240,9 +240,9 @@ Every address has the same shape:
 
 ```ts
 interface Address {
-  addressLine: string[]; // ["Unit 2 15 Smith Street"]
+  addressLine: string[]; // ["Unit 2, 15 Smith Street"]
   suburb: string; // "St Kilda"
-  state: AuState; // "VIC"
+  state: StateCode | ""; // "VIC", or "OT" or "JBT" as given
   postcode: string; // "3182"
   country: string; // "AU"
 }
@@ -263,7 +263,7 @@ normaliseAddress({
 });
 // {
 //   address: {
-//     addressLine: ["Unit 2 15 Smith Street"],
+//     addressLine: ["Unit 2, 15 Smith Street"],
 //     suburb: "St Kilda",
 //     state: "VIC",
 //     postcode: "3182",
@@ -276,41 +276,43 @@ normaliseAddress({
 
 It accepts state names and abbreviations in any case (`"Queensland"`, `"Qld"`, `"Q.L.D."`), postcodes as numbers (`800` becomes `"0800"`), extra whitespace, and text in all capitals or all lower case. Mixed case is kept, so `McDonald` stays `McDonald`. If the state is missing and the postcode settles it, the state is filled in.
 
+The state is checked, never changed. Postcodes exist for sorting mail, and some cross state borders: Texas QLD and Texas NSW share 4385, and Queanbeyan NSW shares 2620 with part of the ACT. Any state that fits the postcode and suburb is accepted as given, and a state that doesn't fit is an error only when the postcode and suburb settle the state.
+
 Each issue has a `field`, a `code`, a `message` and a `severity`. `valid` is true when there are no errors.
 
-| Code                      | Severity          | When                                                                                    |
-| ------------------------- | ----------------- | --------------------------------------------------------------------------------------- |
-| `required`                | error             | A field is missing                                                                      |
-| `invalid-postcode`        | error             | The postcode isn't in an allocated range                                                |
-| `unknown-state`           | error, or warning | Not a state. A warning when the postcode gives the state, as for `"OT"`                 |
-| `state-postcode-mismatch` | error, or warning | The state doesn't match the postcode. An error only when the postcode settles the state |
-| `line-too-long`           | warning           | A line is over Australia Post's 40 characters                                           |
-| `not-australian`          | warning           | The country isn't Australia, so nothing else is checked                                 |
+| Code                      | Severity          | When                                                                                  |
+| ------------------------- | ----------------- | ------------------------------------------------------------------------------------- |
+| `required`                | error             | A field is missing                                                                    |
+| `invalid-postcode`        | error             | The postcode isn't in an allocated range                                              |
+| `unknown-state`           | error             | Not a state or territory code. The state is left empty, not guessed                   |
+| `state-postcode-mismatch` | error, or warning | The state doesn't fit the postcode. An error only when the postcode settles the state |
+| `line-too-long`           | warning           | A line is over Australia Post's 40 characters                                         |
+| `not-australian`          | warning           | The country isn't Australia, so nothing else is checked                               |
 
 Pass `{ streetTypes: "abbreviated" }` to write street types the short way (`15 Smith St`, `3 Park Ave`, `9 Hill Cres`).
 
 ### Street lines
 
-Street lines follow Australia Post's Address Presentation Standards (summarised in the UPU's [Australia addressing page](https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/ausEn.pdf)): the level and unit go on the street line, before the number, without punctuation.
+Street lines follow Australia Post's Address Presentation Standards (summarised in the UPU's [Australia addressing page](https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/ausEn.pdf)): the level and unit go on the street line, before the number. Australia Post writes them without punctuation; this library puts a comma after each, so the unit and street numbers can't run together. A bare `2/15` is read as unit 2 at number 15.
 
-| Input                    | Becomes                     |
-| ------------------------ | --------------------------- |
-| `U2/15 Smith St`         | `Unit 2 15 Smith Street`    |
-| `Unit 2, 15 Smith St`    | `Unit 2 15 Smith Street`    |
-| `2/15 Smith St`          | `2/15 Smith Street`         |
-| `Lvl 3 100 King St`      | `Level 3 100 King Street`   |
-| `Shop 4 12 Mall Rd`      | `Shop 4 12 Mall Road`       |
-| `Suite 304/100 King St`  | `Suite 304 100 King Street` |
-| `45 St Kilda Rd`         | `45 St Kilda Road`          |
-| `7 Browns Rd W`          | `7 Browns Road West`        |
-| `101 - 105 Wentworth Rd` | `101-105 Wentworth Road`    |
-| `Lot 17 Jones St`        | `Lot 17 Jones Street`       |
-| `10 Esplanade`           | `10 Esplanade`              |
-| `P.O. Box 456`           | `PO Box 456`                |
-| `G.P.O. Box 1777q`       | `GPO Box 1777Q`             |
-| `Locked Mail Bag 2`      | `Locked Bag 2`              |
-| `Private Mail Bag 1`     | `PMB 1`                     |
-| `Care of Post Office`    | `Care PO`                   |
+| Input                    | Becomes                      |
+| ------------------------ | ---------------------------- |
+| `U2/15 Smith St`         | `Unit 2, 15 Smith Street`    |
+| `Unit 2, 15 Smith St`    | `Unit 2, 15 Smith Street`    |
+| `2/15 Smith St`          | `Unit 2, 15 Smith Street`    |
+| `Lvl 3 100 King St`      | `Level 3, 100 King Street`   |
+| `Shop 4 12 Mall Rd`      | `Shop 4, 12 Mall Road`       |
+| `Suite 304/100 King St`  | `Suite 304, 100 King Street` |
+| `45 St Kilda Rd`         | `45 St Kilda Road`           |
+| `7 Browns Rd W`          | `7 Browns Road West`         |
+| `101 - 105 Wentworth Rd` | `101-105 Wentworth Road`     |
+| `Lot 17 Jones St`        | `Lot 17 Jones Street`        |
+| `10 Esplanade`           | `10 Esplanade`               |
+| `P.O. Box 456`           | `PO Box 456`                 |
+| `G.P.O. Box 1777q`       | `GPO Box 1777Q`              |
+| `Locked Mail Bag 2`      | `Locked Bag 2`               |
+| `Private Mail Bag 1`     | `PMB 1`                      |
+| `Care of Post Office`    | `Care PO`                    |
 
 A street type is only recognised as the last word of a line that starts with a number, or second last before a suffix such as `North` or `W`. So `St` in `45 St Kilda Rd` stays `St`, and the suburb is never touched: `St Kilda` stays `St Kilda`. Words like `Dr`, `Cr`, `SA` and `WA` in the middle of a line are left alone.
 
@@ -330,7 +332,7 @@ parseStreetLine("Level 7 U2/15 Smith St N");
 //   name: "Smith",
 //   type: "Street",
 //   suffix: "North",
-//   text: "Level 7 Unit 2 15 Smith Street North",
+//   text: "Level 7, Unit 2, 15 Smith Street North",
 // }
 ```
 
@@ -340,7 +342,7 @@ parseStreetLine("Level 7 U2/15 Smith St N");
 import { parseAddress } from "@nexustech/au-contact";
 
 parseAddress("U2/15 Smith St, St Kilda VIC 3182").address;
-// { addressLine: ["Unit 2 15 Smith Street"], suburb: "St Kilda", state: "VIC", postcode: "3182", country: "AU" }
+// { addressLine: ["Unit 2, 15 Smith Street"], suburb: "St Kilda", state: "VIC", postcode: "3182", country: "AU" }
 
 parseAddress("PO Box 123, Fortitude Valley QLD 4006").address.addressLine;
 // ["PO Box 123"]
@@ -356,27 +358,27 @@ Commas separate lines, and the part before the state is the suburb. Without comm
 ```ts
 import { formatAddress } from "@nexustech/au-contact";
 
-formatAddress(address); // "Unit 2 15 Smith Street\nSt Kilda VIC 3182"
-formatAddress(address, "single"); // "Unit 2 15 Smith Street, St Kilda VIC 3182"
-formatAddress(address, "envelope"); // "Unit 2 15 Smith Street\nST KILDA VIC 3182"
+formatAddress(address); // "Unit 2, 15 Smith Street\nSt Kilda VIC 3182"
+formatAddress(address, "single"); // "Unit 2, 15 Smith Street, St Kilda VIC 3182"
+formatAddress(address, "envelope"); // "Unit 2, 15 Smith Street\nST KILDA VIC 3182"
 ```
 
 The envelope form puts the locality line in capitals, as Australia Post asks. A country line is added only for an address outside Australia.
 
 ### States and the external territories
 
-The state is one of `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC` and `WA`, as Australia Post writes it.
+The state is kept as given. It can be one of Australia Post's codes, `ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC` and `WA`, or `OT` or `JBT`.
 
-Australia Post has no code for Jervis Bay or the external territories. Its own data files them under a state, and this library does the same, because an address is for delivery:
+Australia Post has no code for Jervis Bay or the external territories, and files them under a state. G-NAF and the ABS call them `OT`. People write all of these, so all of them are accepted, and nothing is converted:
 
-| Territory               | Postcode | State here (Australia Post) | G-NAF and ABS |
-| ----------------------- | -------- | --------------------------- | ------------- |
-| Jervis Bay Territory    | 2540     | `ACT`                       | `OT`          |
-| Christmas Island        | 6798     | `WA`                        | `OT`          |
-| Cocos (Keeling) Islands | 6799     | `WA`                        | `OT`          |
-| Norfolk Island          | 2899     | `NSW`                       | `OT`          |
+| Territory               | Postcode | Accepted                  |
+| ----------------------- | -------- | ------------------------- |
+| Jervis Bay Territory    | 2540     | `ACT`, `JBT`, `OT`, `NSW` |
+| Christmas Island        | 6798     | `WA`, `OT`                |
+| Cocos (Keeling) Islands | 6799     | `WA`, `OT`                |
+| Norfolk Island          | 2899     | `NSW`, `OT`               |
 
-If you're given `OT` or `JBT`, `normaliseAddress` uses the state from the postcode and adds a warning. To get back to the G-NAF and ABS view, use `externalTerritory`:
+An address in one of these territories may also have no state at all. `inferState(...).accepted` lists every code that fits a postcode and suburb. To find the territory behind an address, use `externalTerritory`:
 
 ```ts
 import { externalTerritory } from "@nexustech/au-contact";
@@ -397,10 +399,11 @@ isValidPostcode("0800"); // true
 isValidPostcode(800); // true
 isValidPostcode("0100"); // false
 
-inferState("3182"); // { state: "VIC", certainty: "certain", candidates: ["VIC"] }
+inferState("3182"); // { state: "VIC", certainty: "certain", candidates: ["VIC"], accepted: ["VIC"] }
 inferState("0872"); // { state: "NT", certainty: "ambiguous", candidates: ["NT", "SA", "WA"] }
 inferState("0872", "Amata"); // { state: "SA", certainty: "certain", candidates: ["SA"] }
-inferState("2406", "Mungindi"); // { state: "NSW", certainty: "ambiguous", candidates: ["NSW", "QLD"] }
+inferState("2406", "Mungindi"); // { state: "NSW", certainty: "ambiguous", candidates: ["NSW", "QLD"], ... }
+inferState("6798").accepted; // ["WA", "OT"]
 ```
 
 `isValidPostcode` checks the allocated ranges, not that a postcode is in use. For that, check online (below).
