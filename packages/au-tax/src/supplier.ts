@@ -4,7 +4,7 @@ import { LOW_VALUE_PURCHASE_CENTS } from "./tax-invoice";
 
 /**
  * Anything that can say whether an ABN was registered for GST on a date. The
- * `@nexustech/business-id` ABR client fits; so does a stub in your tests.
+ * `@nexustech/au-business` ABR client fits; so does a stub in your tests.
  */
 export interface GstRegistry {
   isRegisteredForGst(abn: string, opts?: { asAt?: Date }): Promise<boolean>;

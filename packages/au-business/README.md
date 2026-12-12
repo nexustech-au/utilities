@@ -1,4 +1,4 @@
-# @nexustech/business-id
+# @nexustech/au-business
 
 Australian and New Zealand business identifiers, and clients for the registers that issue them.
 
@@ -14,9 +14,9 @@ Australian and New Zealand business identifiers, and clients for the registers t
 ## Install
 
 ```sh
-bun add @nexustech/business-id
+bun add @nexustech/au-business
 # or
-npm install @nexustech/business-id
+npm install @nexustech/au-business
 ```
 
 It's ESM only. Its one dependency is [Keyv](https://keyv.org).
@@ -26,7 +26,7 @@ It's ESM only. Its one dependency is [Keyv](https://keyv.org).
 Every check is a pure function. Inputs may have spaces, hyphens and a label such as "ABN".
 
 ```ts
-import { formatAbn, isValidAbn, isValidAcn, normaliseAbn } from "@nexustech/business-id";
+import { formatAbn, isValidAbn, isValidAcn, normaliseAbn } from "@nexustech/au-business";
 
 isValidAbn("ABN 51 824 753 556"); // true
 normaliseAbn("51-824-753-556"); // "51824753556"
@@ -57,7 +57,7 @@ import {
   gs1CheckDigit,
   irdCheckDigit,
   isValidNzGstNumber,
-} from "@nexustech/business-id";
+} from "@nexustech/au-business";
 
 acnCheckDigit("00408561"); // 6
 completeGtin("400638133393"); // "4006381333931"
@@ -74,7 +74,7 @@ ARBNs and ARSNs were added because ASIC issues them with the ACN formula and the
 A company's ABN is its ACN with two check digits in front.
 
 ```ts
-import { abnFromAcn, possibleAcnFromAbn } from "@nexustech/business-id";
+import { abnFromAcn, possibleAcnFromAbn } from "@nexustech/au-business";
 
 abnFromAcn("000 014 675"); // "88000014675"
 possibleAcnFromAbn("88 000 014 675"); // "000014675"
@@ -90,7 +90,7 @@ When the ACN's weighted sum divides by 89, both "10" and "99" make a valid ABN. 
 `identify()` lists every identifier a string could be. Each match passes its length and check-digit tests.
 
 ```ts
-import { identify } from "@nexustech/business-id";
+import { identify } from "@nexustech/au-business";
 
 identify("ABN 51 824 753 556");
 // [{ type: "abn", value: "51824753556", formatted: "51 824 753 556" }]
@@ -105,7 +105,7 @@ identify("9429000000017").map((match) => match.type);
 ## The ABR client
 
 ```ts
-import { createAbrClient } from "@nexustech/business-id";
+import { createAbrClient } from "@nexustech/au-business";
 
 const abr = createAbrClient({ guid: env.ABR_GUID });
 
@@ -164,7 +164,7 @@ Failures throw an `AbrError` (a `RegisterError`) with a `code`:
 `status` holds the HTTP status and `detail` the ABR's own text, when there is one. Errors are never cached. "Not found" is cached for `notFoundTtlMs`.
 
 ```ts
-import { AbrError } from "@nexustech/business-id";
+import { AbrError } from "@nexustech/au-business";
 
 try {
   await abr.lookupAbn(input);
@@ -185,7 +185,7 @@ The XML services (`AbrXmlSearch.asmx`, used here) and the JSON service (`json/Ab
 ## The NZBN client
 
 ```ts
-import { createNzbnClient } from "@nexustech/business-id";
+import { createNzbnClient } from "@nexustech/au-business";
 
 const nzbn = createNzbnClient({ subscriptionKey: env.NZBN_SUBSCRIPTION_KEY });
 
@@ -301,9 +301,9 @@ Create each client once, when the app starts, and share it. A client made per re
 // registers.ts
 import KeyvRedis from "@keyv/redis";
 import Keyv from "keyv";
-import { createAbrClient, createNzbnClient } from "@nexustech/business-id";
+import { createAbrClient, createNzbnClient } from "@nexustech/au-business";
 
-const cache = new Keyv({ store: new KeyvRedis(process.env.REDIS_URL), namespace: "business-id" });
+const cache = new Keyv({ store: new KeyvRedis(process.env.REDIS_URL), namespace: "au-business" });
 
 export const abr = createAbrClient({ guid: process.env.ABR_GUID ?? "", cache });
 export const nzbn = createNzbnClient({
@@ -395,7 +395,7 @@ function workersKvStore(kv: KvNamespaceLike, prefix = ""): KeyvBridgeStore {
 In a Worker, keep the client at module scope so it lives as long as the isolate. Bindings arrive with the first request, so make it then and keep it:
 
 ```ts
-import { type AbrClient, createAbrClient } from "@nexustech/business-id";
+import { type AbrClient, createAbrClient } from "@nexustech/au-business";
 
 let abr: AbrClient | undefined;
 
@@ -445,9 +445,9 @@ From the repository root:
 
 ```sh
 bun install
-bunx biome check packages/business-id
-bun test --coverage packages/business-id
-cd packages/business-id && bunx tsc --noEmit && bun run build
+bunx biome check packages/au-business
+bun test --coverage packages/au-business
+cd packages/au-business && bunx tsc --noEmit && bun run build
 ```
 
 ## Licence

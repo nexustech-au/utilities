@@ -22,8 +22,8 @@
       "name": "@nexustech/au-tax",
       "version": "0.0.0",
     },
-    "packages/business-id": {
-      "name": "@nexustech/business-id",
+    "packages/au-business": {
+      "name": "@nexustech/au-business",
       "version": "0.0.0",
       "dependencies": {
         "keyv": "^6.2.0",
@@ -63,7 +63,7 @@
 
     "@nexustech/au-tax": ["@nexustech/au-tax@workspace:packages/au-tax"],
 
-    "@nexustech/business-id": ["@nexustech/business-id@workspace:packages/business-id"],
+    "@nexustech/au-business": ["@nexustech/au-business@workspace:packages/au-business"],
 
     "@nexustech/convert": ["@nexustech/convert@workspace:packages/convert"],
 

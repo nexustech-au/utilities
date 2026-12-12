@@ -5,7 +5,7 @@ Australian GST in integer cents, BAS labels, and tax file number checks.
 - **GST that adds up**: split a GST-inclusive price, or add GST to an exclusive one. The parts always add back to the total.
 - **Mixed invoices**: taxable, GST-free, export and input-taxed lines, rounded per line or per invoice, with a parity check between the two.
 - **BAS labels**: G1, G2, G3, G10, G11, 1A and 1B for the form, and every label on the GST calculation worksheet (G1 to G20).
-- **Supplier checks**: plug in any GST registry, such as the `@nexustech/business-id` ABR client, to see whether the GST on a purchase looks claimable.
+- **Supplier checks**: plug in any GST registry, such as the `@nexustech/au-business` ABR client, to see whether the GST on a purchase looks claimable.
 - **TFN checks**: validate, format and mask tax file numbers.
 - **No dependencies**, and nothing that needs Node. It runs in Cloudflare Workers, browsers, Node 20+ and Bun.
 
@@ -225,7 +225,7 @@ A GST credit needs a supplier who is registered for GST, and a valid tax invoice
 ```ts
 import { checkSupplierGst, type GstRegistry } from "@nexustech/au-tax";
 
-// The @nexustech/business-id ABR client has this method. So can a stub in your tests.
+// The @nexustech/au-business ABR client has this method. So can a stub in your tests.
 const registry: GstRegistry = {
   async isRegisteredForGst(abn, opts) {
     return abn === "51824753556";
