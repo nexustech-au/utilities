@@ -1,0 +1,50 @@
+{
+  "pageSize": 2,
+  "page": 0,
+  "totalItems": 7,
+  "sortBy": "",
+  "sortOrder": "",
+  "items": [
+    {
+      "entityStatusCode": "50",
+      "entityName": "EXAMPLE TRADING LIMITED",
+      "nzbn": "9429000000017",
+      "entityTypeCode": "LTD",
+      "entityTypeDescription": "NZ Limited Company",
+      "entityStatusDescription": "Registered",
+      "tradingNames": [
+        {
+          "uniqueIdentifier": "t1",
+          "name": "Example Trading",
+          "startDate": "2010-06-01T00:00:00.000+12:00"
+        }
+      ],
+      "classifications": [],
+      "previousEntityNames": [],
+      "registrationDate": "2010-05-17T00:00:00.000+12:00",
+      "sourceRegisterUniqueId": "1234567",
+      "links": [
+        {
+          "rel": "self",
+          "href": "https://api.business.govt.nz/gateway/nzbn/v5/entities/9429000000017",
+          "methods": ["GET"]
+        }
+      ]
+    },
+    {
+      "entityStatusCode": "80",
+      "entityName": "EXAMPLE HOLDINGS PTY LIMITED",
+      "nzbn": "9429000000024",
+      "entityTypeCode": "ASIC",
+      "entityTypeDescription": "Overseas ASIC Company",
+      "entityStatusDescription": "Removed",
+      "tradingNames": [],
+      "classifications": [],
+      "previousEntityNames": ["EXAMPLE ORIGINAL PTY LIMITED"],
+      "registrationDate": "2004-09-08T00:00:00.000+12:00",
+      "sourceRegisterUniqueId": "7654321",
+      "links": []
+    }
+  ],
+  "links": []
+}

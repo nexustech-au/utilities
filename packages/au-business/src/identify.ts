@@ -1,0 +1,67 @@
+import { formatAbn, formatAcn, isValidAbn, isValidAcn } from "./au";
+import { stripIdentifier } from "./digits";
+import { isValidGtin, isValidNzbn } from "./gs1";
+import { formatIrdNumber, isValidIrdNumber } from "./nz";
+
+/** The identifiers that {@link identify} recognises. */
+export type IdentifierType =
+  | "abn"
+  | "acn"
+  | "arbn"
+  | "arsn"
+  | "nzbn"
+  | "ird"
+  | "gtin8"
+  | "gtin12"
+  | "gtin13"
+  | "gtin14";
+
+/** One identifier a string could be. */
+export interface IdentifierMatch {
+  type: IdentifierType;
+  /** The digits only. */
+  value: string;
+  /** The usual display format. */
+  formatted: string;
+}
+
+const LABELS = ["ABN", "ACN", "ARBN", "ARSN", "NZBN", "IRD", "GST", "GTIN", "EAN", "UPC", "GLN"];
+
+/**
+ * Say which identifiers a string could be. Every match passes its length and
+ * check-digit tests; a string can match several (a valid ACN is also a valid
+ * ARBN and ARSN, and an NZBN is also a GTIN-13). Returns an empty array when
+ * nothing matches. The most likely business identifier comes first.
+ */
+export function identify(input: string): IdentifierMatch[] {
+  const value = stripIdentifier(input, LABELS);
+  const matches: IdentifierMatch[] = [];
+  if (!/^\d+$/.test(value)) return matches;
+
+  if (value.length === 11 && isValidAbn(value)) {
+    matches.push({ type: "abn", value, formatted: formatAbn(value) as string });
+  }
+  if (value.length === 9 && isValidAcn(value)) {
+    const formatted = formatAcn(value) as string;
+    matches.push({ type: "acn", value, formatted });
+    matches.push({ type: "arbn", value, formatted });
+    matches.push({ type: "arsn", value, formatted });
+  }
+  if (value.length === 13 && isValidNzbn(value)) {
+    matches.push({ type: "nzbn", value, formatted: value });
+  }
+  if ((value.length === 8 || value.length === 9) && isValidIrdNumber(value)) {
+    const formatted = formatIrdNumber(value) as string;
+    matches.push({
+      type: "ird",
+      value: formatted.replaceAll("-", "").replace(/^0/, ""),
+      formatted,
+    });
+  }
+  for (const length of [8, 12, 13, 14] as const) {
+    if (value.length === length && isValidGtin(value, length)) {
+      matches.push({ type: `gtin${length}`, value, formatted: value });
+    }
+  }
+  return matches;
+}

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ABRPayloadSearchResults xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://abr.business.gov.au/ABRXMLSearch/">
+  <request>
+    <identifierSearchRequest>
+      <authenticationGUID>00000000-0000-0000-0000-000000000000</authenticationGUID>
+      <identifierType>ABN</identifierType>
+      <identifierValue>51824753556</identifierValue>
+      <history>N</history>
+    </identifierSearchRequest>
+  </request>
+  <response>
+    <usageStatement>The Registrar of the ABR monitors the quality of the information available on this website and updates the information regularly. However, neither the Registrar of the ABR nor the Commonwealth guarantee that the information available through this service (including search results) is accurate, up to date, complete or accept any liability arising from the use of or reliance upon this site.</usageStatement>
+    <dateRegisterLastUpdated>2026-12-12</dateRegisterLastUpdated>
+    <dateTimeRetrieved>2026-12-12T10:19:18.6361083+11:00</dateTimeRetrieved>
+    <businessEntity202001>
+      <recordLastUpdatedDate>2023-03-07</recordLastUpdatedDate>
+      <ABN>
+        <identifierValue>51824753556</identifierValue>
+        <isCurrentIndicator>Y</isCurrentIndicator>
+        <replacedFrom>0001-01-01</replacedFrom>
+      </ABN>
+      <entityStatus>
+        <entityStatusCode>Active</entityStatusCode>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </entityStatus>
+      <ASICNumber />
+      <entityType>
+        <entityTypeCode>CGE</entityTypeCode>
+        <entityDescription>Commonwealth Government Entity</entityDescription>
+      </entityType>
+      <goodsAndServicesTax>
+        <effectiveFrom>2000-07-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </goodsAndServicesTax>
+      <mainName>
+        <organisationName>AUSTRALIAN TAXATION OFFICE</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+      </mainName>
+      <mainTradingName>
+        <organisationName>AUSTRALIAN TAXATION OFFICE</organisationName>
+        <effectiveFrom>2000-03-09</effectiveFrom>
+      </mainTradingName>
+      <otherTradingName>
+        <organisationName>AUSTRALIAN TAXATION OFFICE-SUPERANNUATION GROUP</organisationName>
+        <effectiveFrom>2000-05-19</effectiveFrom>
+      </otherTradingName>
+      <mainBusinessPhysicalAddress>
+        <stateCode>NSW</stateCode>
+        <postcode>2640</postcode>
+        <effectiveFrom>2021-04-27</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </mainBusinessPhysicalAddress>
+    </businessEntity202001>
+  </response>
+</ABRPayloadSearchResults>

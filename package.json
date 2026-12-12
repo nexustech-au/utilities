@@ -1,0 +1,20 @@
+{
+  "name": "nexustech-utilities",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "bun run --filter '*' build",
+    "check": "biome check . && bun run --filter '*' typecheck",
+    "fix": "biome check --write .",
+    "test": "bun test --coverage"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "bun@1.4.4"
+}

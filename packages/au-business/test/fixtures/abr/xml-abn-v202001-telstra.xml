@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ABRPayloadSearchResults xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://abr.business.gov.au/ABRXMLSearch/">
+  <request>
+    <identifierSearchRequest>
+      <authenticationGUID>00000000-0000-0000-0000-000000000000</authenticationGUID>
+      <identifierType>ABN</identifierType>
+      <identifierValue>33051775556</identifierValue>
+      <history>Y</history>
+    </identifierSearchRequest>
+  </request>
+  <response>
+    <usageStatement>The Registrar of the ABR monitors the quality of the information available on this website and updates the information regularly. However, neither the Registrar of the ABR nor the Commonwealth guarantee that the information available through this service (including search results) is accurate, up to date, complete or accept any liability arising from the use of or reliance upon this site.</usageStatement>
+    <dateRegisterLastUpdated>2026-12-12</dateRegisterLastUpdated>
+    <dateTimeRetrieved>2026-12-12T10:19:14.5366743+11:00</dateTimeRetrieved>
+    <businessEntity202001>
+      <recordLastUpdatedDate>2024-02-15</recordLastUpdatedDate>
+      <ABN>
+        <identifierValue>33051775556</identifierValue>
+        <isCurrentIndicator>Y</isCurrentIndicator>
+        <replacedFrom>0001-01-01</replacedFrom>
+      </ABN>
+      <entityStatus>
+        <entityStatusCode>Active</entityStatusCode>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </entityStatus>
+      <ASICNumber>051775556</ASICNumber>
+      <entityType>
+        <entityTypeCode>PUB</entityTypeCode>
+        <entityDescription>Australian Public Company</entityDescription>
+      </entityType>
+      <goodsAndServicesTax>
+        <effectiveFrom>2000-07-01</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </goodsAndServicesTax>
+      <mainName>
+        <organisationName>TELSTRA CORPORATION LIMITED</organisationName>
+        <effectiveFrom>2000-01-20</effectiveFrom>
+      </mainName>
+      <mainName>
+        <organisationName>TELSTRA CORP LTD</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+        <effectiveTo>2000-01-20</effectiveTo>
+      </mainName>
+      <mainTradingName>
+        <organisationName>TELSTRA</organisationName>
+        <effectiveFrom>2000-01-20</effectiveFrom>
+      </mainTradingName>
+      <mainTradingName>
+        <organisationName>TELECOM AUSTRALIA O T C</organisationName>
+        <effectiveFrom>1999-11-21</effectiveFrom>
+        <effectiveTo>2000-01-20</effectiveTo>
+      </mainTradingName>
+      <otherTradingName>
+        <organisationName>TELSTRA CORPORATION LIMITED</organisationName>
+        <effectiveFrom>2000-09-12</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>TELSTRA CORPORATION LIMITED</organisationName>
+        <effectiveFrom>2000-07-21</effectiveFrom>
+      </otherTradingName>
+      <otherTradingName>
+        <organisationName>TELSTRA</organisationName>
+        <effectiveFrom>2000-04-26</effectiveFrom>
+      </otherTradingName>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2022-01-19</effectiveFrom>
+        <effectiveTo>0001-01-01</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2019-12-10</effectiveFrom>
+        <effectiveTo>2022-01-19</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2019-10-29</effectiveFrom>
+        <effectiveTo>2019-12-10</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2017-04-26</effectiveFrom>
+        <effectiveTo>2019-10-29</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2014-09-18</effectiveFrom>
+        <effectiveTo>2017-04-26</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2013-01-08</effectiveFrom>
+        <effectiveTo>2014-09-18</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2007-08-20</effectiveFrom>
+        <effectiveTo>2013-01-08</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>2002-09-04</effectiveFrom>
+        <effectiveTo>2007-08-20</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <mainBusinessPhysicalAddress>
+        <stateCode>VIC</stateCode>
+        <postcode>3000</postcode>
+        <effectiveFrom>1999-12-21</effectiveFrom>
+        <effectiveTo>2002-09-04</effectiveTo>
+      </mainBusinessPhysicalAddress>
+      <businessName>
+        <organisationName>TELSTRA INFRACO</organisationName>
+        <effectiveFrom>2023-03-17</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>SPECIALISED RECOVERIES</organisationName>
+        <effectiveFrom>2007-12-12</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>NETWORKING TASMANIA</organisationName>
+        <effectiveFrom>2005-02-28</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>TELECOM AUSTRALIA</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>TELSTRA SHOP</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>WHEREIS</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>YELLOW PAGES</organisationName>
+        <effectiveFrom>1999-11-01</effectiveFrom>
+      </businessName>
+      <businessName>
+        <organisationName>Code Club Australia</organisationName>
+        <effectiveFrom>2022-11-08</effectiveFrom>
+        <effectiveTo>2023-07-02</effectiveTo>
+      </businessName>
+      <businessName>
+        <organisationName>TELSTRA</organisationName>
+        <effectiveFrom>2021-07-20</effectiveFrom>
+        <effectiveTo>2023-07-02</effectiveTo>
+      </businessName>
+      <businessName>
+        <organisationName>Telstra Business and Enterprise</organisationName>
+        <effectiveFrom>2017-08-22</effectiveFrom>
+        <effectiveTo>2023-07-02</effectiveTo>
+      </businessName>
+    </businessEntity202001>
+  </response>
+</ABRPayloadSearchResults>

@@ -4,13 +4,13 @@ Small, dependable libraries for Australian and New Zealand business software. Ea
 
 | Package                                          | What it does                                                                                                                                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`@nexustech/business-id`](packages/business-id) | ABN, ACN, ARBN, ARSN, NZBN, GTIN and IRD number checks, plus ABR and NZBN register clients that normalise and cache their records                                  |
+| [`@nexustech/au-business`](packages/au-business) | ABN, ACN, ARBN, ARSN, NZBN, GTIN and IRD number checks, plus ABR and NZBN register clients that normalise and cache their records                                  |
 | [`@nexustech/au-contact`](packages/au-contact)   | Phone numbers for storage and display, with country allow and deny lists against SMS pumping, and addresses in one consistent shape with postcode and state checks |
 | [`@nexustech/au-tax`](packages/au-tax)           | GST in integer cents with splits that always add up, BAS labels such as G10 and G11, and TFN checks                                                                |
 | [`@nexustech/au-banking`](packages/au-banking)   | BSB and account checks, BPAY CRN check digits, and ABA (direct entry) files                                                                                        |
 | [`@nexustech/convert`](packages/convert)         | Case conversion for strings and object keys, such as snake_case API payloads to camelCase, with exceptions                                                         |
 
-They run in Node 20 or later, Bun, browsers and Cloudflare Workers, ship as ES modules with types, and have no dependencies apart from [keyv](https://keyv.org) in `business-id`.
+They run in Node 20 or later, Bun, browsers and Cloudflare Workers, ship as ES modules with types, and have no dependencies apart from [keyv](https://keyv.org) in `au-business`.
 
 ## Working on them
 
