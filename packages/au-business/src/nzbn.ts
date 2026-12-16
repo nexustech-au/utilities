@@ -2,7 +2,7 @@ import type Keyv from "keyv";
 import { type CacheOption, cacheGet, cacheSet, resolveCache } from "./cache";
 import { NzbnError, type RegisterErrorCode } from "./errors";
 import { isValidNzbn, normaliseNzbn } from "./gs1";
-import { codeForStatus, defaultFetch, type FetchLike, fetchText } from "./http";
+import { codeForStatus, defaultFetch, type FetchLike, fetchText, retryAfterMs } from "./http";
 import {
   type BusinessLocation,
   type BusinessSearchResult,
@@ -345,9 +345,11 @@ export function createNzbnClient(options: NzbnClientOptions): NzbnClient {
     } catch {
       detail = undefined;
     }
-    throw new NzbnError(codeForStatus(response.status), `NZBN answered HTTP ${response.status}`, {
+    const code = codeForStatus(response.status);
+    throw new NzbnError(code, `NZBN answered HTTP ${response.status}`, {
       status: response.status,
       detail,
+      retryAfterMs: code === "rate-limited" ? retryAfterMs(response.headers) : undefined,
     });
   }
 

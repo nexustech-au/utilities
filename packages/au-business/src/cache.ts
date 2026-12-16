@@ -20,14 +20,29 @@ function isKeyv(value: object): value is Keyv {
   return typeof candidate.getRaw === "function" && typeof candidate.setRaw === "function";
 }
 
-/** What a client stores: a record, or a marker for "not on the register". */
-export type CacheEntry<T> = { found: true; record: T } | { found: false };
+/**
+ * What a client stores: a record, or a marker for "not on the register".
+ * `version` is the shape of the record when it was stored; entries written
+ * before 1.1 have none.
+ */
+export type CacheEntry<T> = { found: true; record: T; version?: number } | { found: false };
 
-/** Read from the cache, treating any cache failure as a miss. */
-export async function cacheGet<T>(cache: Keyv, key: string): Promise<CacheEntry<T> | undefined> {
+/**
+ * Read from the cache, treating any cache failure as a miss. When `version`
+ * is given, a record stored with any other version (or none) is a miss too,
+ * so it is fetched again rather than returned without newer fields. A "not
+ * found" entry has no record, so it holds whatever the version.
+ */
+export async function cacheGet<T>(
+  cache: Keyv,
+  key: string,
+  version?: number,
+): Promise<CacheEntry<T> | undefined> {
   try {
     const value = (await cache.get(key)) as CacheEntry<T> | undefined;
-    return value !== null && typeof value === "object" && "found" in value ? value : undefined;
+    if (value === null || typeof value !== "object" || !("found" in value)) return undefined;
+    if (version !== undefined && value.found && value.version !== version) return undefined;
+    return value;
   } catch {
     return undefined;
   }

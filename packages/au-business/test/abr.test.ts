@@ -254,6 +254,48 @@ describe("normaliseAbrRecord with other shapes", () => {
       location: { country: "AU", region: "QLD", postcode: "4000" },
     });
     expect(record.statusHistory).toHaveLength(2);
+    expect(record.individualName).toEqual({
+      given: "ALEX",
+      otherGiven: "JORDAN",
+      family: "SAMPLE",
+    });
+    expect(record.suppressed).toBe(false);
+  });
+
+  test("a suppressed ABN (the ABR's test case 34 241 177 887, captured 16 December 2026)", async () => {
+    const record = normaliseAbrRecord(await fixture("abr/xml-abn-v202001-suppressed.xml"));
+    expect(record).toMatchObject({
+      abn: "34241177887",
+      name: "",
+      suppressed: true,
+      individualName: null,
+      entityType: null,
+      status: "Active",
+      active: true,
+    });
+  });
+
+  test("an individual's name parts come from the current legal name", () => {
+    const record = normaliseAbrRecord(
+      wrap(`<ABN><identifierValue>12345679016</identifierValue></ABN>
+        <legalName><givenName>OLD</givenName><familyName>NAME</familyName>
+          <effectiveFrom>2010-01-15</effectiveFrom><effectiveTo>2015-03-17</effectiveTo></legalName>
+        <legalName><givenName>ALEX</givenName><familyName>SAMPLE</familyName>
+          <effectiveFrom>2015-03-17</effectiveFrom><effectiveTo>0001-01-01</effectiveTo></legalName>`),
+    );
+    expect(record.individualName).toEqual({ given: "ALEX", otherGiven: null, family: "SAMPLE" });
+    const fullOnly = normaliseAbrRecord(
+      wrap(`<ABN><identifierValue>12345679016</identifierValue></ABN>
+        <legalName><fullName>SAMPLE, ALEX</fullName></legalName>`),
+    );
+    expect(fullOnly.individualName).toBeNull();
+    expect(fullOnly.suppressed).toBe(false);
+  });
+
+  test("companies have no individual name and are not suppressed", async () => {
+    const record = normaliseAbrRecord(await fixture("abr/xml-abn-v202001-telstra.xml"));
+    expect(record.individualName).toBeNull();
+    expect(record.suppressed).toBe(false);
   });
 
   test("DGR endorsements and ACNC registration", () => {
@@ -350,6 +392,8 @@ describe("normaliseAbrRecord with other shapes", () => {
       statusHistory: [{ status: "Active", from: "1999-11-01", to: null }],
       location: { country: "AU", region: "NSW", postcode: "2640" },
       acn: null,
+      suppressed: false,
+      individualName: null,
       replacedAbns: [],
       dgr: [],
       acncRegistration: null,
@@ -598,6 +642,40 @@ describe("createAbrClient", () => {
     expect(cached.record.raw).toBeUndefined();
   });
 
+  test("a GST branch number looks up the parent ABN", async () => {
+    const fetch = fakeFetch(xmlResponse(await fixture("abr/xml-abn-v202001-ato.xml")));
+    const client = createAbrClient({ guid: GUID, fetch });
+    const record = await client.lookupAbn("51 824 753 556 004");
+    expect(record?.abn).toBe("51824753556");
+    expect(fetch.calls[0]?.url.searchParams.get("searchString")).toBe("51824753556");
+    expect(await client.isRegisteredForGst("51824753556004")).toBe(true);
+    expect(fetch.calls).toHaveLength(1);
+    await expect(client.lookupAbn("51 824 753 556 000")).rejects.toMatchObject({ code: "invalid" });
+    await expect(client.lookupAbn("51 824 753 557")).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  test("stores the record version, and refetches records cached by 1.0", async () => {
+    const fetch = fakeFetch(xmlResponse(await fixture("abr/xml-abn-v202001-ato.xml")));
+    const client = createAbrClient({ guid: GUID, fetch });
+    // A 1.0 entry: same key, no version, and none of the 1.1 fields.
+    await client.cache.set("abn:51824753556", { found: true, record: { name: "OLD SHAPE" } });
+    const record = await client.lookupAbn("51824753556");
+    expect(record?.name).toBe("AUSTRALIAN TAXATION OFFICE");
+    expect(record?.suppressed).toBe(false);
+    expect(fetch.calls).toHaveLength(1);
+    expect(await client.cache.get("abn:51824753556")).toMatchObject({ found: true, version: 2 });
+    await client.lookupAbn("51824753556");
+    expect(fetch.calls).toHaveLength(1);
+  });
+
+  test("a 1.0 'not found' entry still counts", async () => {
+    const fetch = fakeFetch([]);
+    const client = createAbrClient({ guid: GUID, fetch });
+    await client.cache.set("abn:51824753556", { found: false });
+    expect(await client.lookupAbn("51824753556")).toBeNull();
+    expect(fetch.calls).toHaveLength(0);
+  });
+
   test("keeps raw only when asked", async () => {
     const xml = await fixture("abr/xml-abn-v202001-ato.xml");
     const client = createAbrClient({
@@ -666,6 +744,28 @@ describe("createAbrClient", () => {
     });
     const client404 = createAbrClient({ guid: GUID, fetch: fakeFetch(xmlResponse("", 404)) });
     await expect(client404.lookupAbn("51824753556")).rejects.toMatchObject({ code: "unavailable" });
+    const busy = (headers: Record<string, string>) =>
+      createAbrClient({
+        guid: GUID,
+        fetch: fakeFetch(new Response("", { status: 429, headers })),
+      }).lookupAbn("51824753556");
+    await expect(busy({ "Retry-After": "120" })).rejects.toMatchObject({
+      code: "rate-limited",
+      status: 429,
+      retryAfterMs: 120_000,
+    });
+    const later = new Date(Date.now() + 60_000).toUTCString();
+    const fromDate = (await busy({ "Retry-After": later }).catch((e: unknown) => e)) as AbrError;
+    expect(fromDate.retryAfterMs).toBeGreaterThan(50_000);
+    expect(fromDate.retryAfterMs).toBeLessThanOrEqual(60_000);
+    await expect(busy({ "Retry-After": "soon" })).rejects.toMatchObject({
+      code: "rate-limited",
+      retryAfterMs: undefined,
+    });
+    await expect(busy({})).rejects.toMatchObject({ code: "rate-limited", retryAfterMs: undefined });
+    await expect(busy({ "Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT" })).rejects.toMatchObject({
+      retryAfterMs: 0,
+    });
     const client403 = createAbrClient({ guid: GUID, fetch: fakeFetch(xmlResponse("", 403)) });
     await expect(client403.lookupAbn("51824753556")).rejects.toMatchObject({ code: "auth" });
 

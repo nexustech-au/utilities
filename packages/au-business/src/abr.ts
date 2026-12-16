@@ -1,8 +1,8 @@
 import type Keyv from "keyv";
-import { isValidAbn, isValidAcn, normaliseAbn, normaliseAcn } from "./au";
+import { abnOf, isValidAcn, normaliseAcn } from "./au";
 import { type CacheOption, cacheGet, cacheSet, resolveCache } from "./cache";
 import { AbrError, type RegisterErrorCode } from "./errors";
-import { codeForStatus, defaultFetch, type FetchLike, fetchText } from "./http";
+import { codeForStatus, defaultFetch, type FetchLike, fetchText, retryAfterMs } from "./http";
 import {
   type AbnRecord,
   type BusinessLocation,
@@ -11,6 +11,7 @@ import {
   dateInZone,
   type GstPeriod,
   gstStatus,
+  type IndividualName,
   type NamedPeriod,
   periodCovers,
   pickCurrent,
@@ -24,6 +25,13 @@ import { parseXml, XmlParseError } from "./xml";
 export const ABR_TIME_ZONE = "Australia/Sydney";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Stored with every cached record. Bump it when AbnRecord gains or changes a
+ * field, so records cached by an older release are fetched again instead of
+ * served without it. 1.0 stored no version.
+ */
+const RECORD_VERSION = 2;
 
 /** Default ABR XML search endpoint. */
 export const ABR_BASE_URL = "https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx";
@@ -216,6 +224,19 @@ function individualName(value: unknown): string | null {
   return given === "" ? family : `${family}, ${given}`;
 }
 
+/** The current legal name of an individual, in parts. */
+function individualNameParts(values: unknown[]): IndividualName | null {
+  const current =
+    values.find((value) => toIsoDate(text(field(value, "effectiveTo"))) === null) ?? values[0];
+  if (current === undefined) return null;
+  const parts: IndividualName = {
+    given: text(field(current, "givenName")),
+    otherGiven: text(field(current, "otherGivenName")),
+    family: text(field(current, "familyName")),
+  };
+  return parts.given === null && parts.family === null ? null : parts;
+}
+
 function location(values: unknown[]): BusinessLocation | null {
   const periods = values
     .map((value) => ({
@@ -298,6 +319,7 @@ function normaliseEntity(entity: Loose, retrievedAt: string): AbnRecord {
 
   const mainNames = namedPeriods(list(entity.mainName), organisationName);
   const legalNames = namedPeriods(list(entity.legalName), individualName);
+  const suppressed = mainNames.length === 0 && legalNames.length === 0;
   const entityNames = [...mainNames, ...legalNames];
   const currentName = pickCurrent(entityNames);
   const tradingNames = namedPeriods(
@@ -335,6 +357,8 @@ function normaliseEntity(entity: Loose, retrievedAt: string): AbnRecord {
     statusHistory,
     location: location(list(entity.mainBusinessPhysicalAddress)),
     acn: digitsOrNull(entity.ASICNumber),
+    suppressed,
+    individualName: individualNameParts(list(entity.legalName)),
     replacedAbns: [...replacedAbns],
     dgr: dgrEndorsements(entity),
     acncRegistration: acnc,
@@ -374,6 +398,8 @@ function normaliseJson(json: Loose, retrievedAt: string): AbnRecord {
     statusHistory: status === "" ? [] : [{ status, from: statusFrom, to: null }],
     location: region === null && postcode === null ? null : { country: "AU", region, postcode },
     acn: digitsOrNull(json.Acn),
+    suppressed: text(json.EntityName) === null,
+    individualName: null,
     replacedAbns: [],
     dgr: [],
     acncRegistration: null,
@@ -543,7 +569,11 @@ export interface AbrSearchOptions {
 
 /** A client for the Australian Business Register's XML web services. */
 export interface AbrClient {
-  /** Look up an ABN. Returns `null` when it isn't on the register. */
+  /**
+   * Look up an ABN. Returns `null` when it isn't on the register. A GST branch
+   * number is accepted too, and gives the parent's record: the ABR holds no
+   * record for a branch.
+   */
   lookupAbn(abn: string, options?: AbrLookupOptions): Promise<AbnRecord | null>;
   /** Look up an ACN (or ARBN) through ASIC's number. Returns `null` when it isn't on the register. */
   lookupAcn(acn: string, options?: AbrLookupOptions): Promise<AbnRecord | null>;
@@ -551,7 +581,9 @@ export interface AbrClient {
   searchByName(name: string, options?: AbrSearchOptions): Promise<BusinessSearchResult[]>;
   /**
    * True when the ABN was registered for GST on `asAt` (default today, Sydney
-   * time). False when it wasn't, or the ABN isn't on the register.
+   * time). False when it wasn't, or the ABN isn't on the register. For a GST
+   * branch number this answers for the parent ABN: the ABR doesn't publish
+   * branch registrations.
    */
   isRegisteredForGst(abn: string, options?: { asAt?: Date; fresh?: boolean }): Promise<boolean>;
   /** The Keyv cache the client uses. */
@@ -592,6 +624,7 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
         {
           status: response.status,
           detail: response.text.slice(0, 200),
+          retryAfterMs: code === "rate-limited" ? retryAfterMs(response.headers) : undefined,
         },
       );
     }
@@ -606,7 +639,7 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
     const history = lookupOptions.history === true;
     const key = `${kind}:${id}${history ? ":history" : ""}`;
     if (lookupOptions.fresh !== true) {
-      const cached = await cacheGet<AbnRecord>(cache, key);
+      const cached = await cacheGet<AbnRecord>(cache, key, RECORD_VERSION);
       if (cached !== undefined) return cached.found ? cached.record : null;
     }
     const body = await call(kind === "abn" ? methods.abn : methods.asic, {
@@ -623,13 +656,13 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
       }
       throw error;
     }
-    await cacheSet(cache, key, { found: true, record }, cacheTtlMs);
+    await cacheSet(cache, key, { found: true, record, version: RECORD_VERSION }, cacheTtlMs);
     return record;
   }
 
   async function lookupAbn(abn: string, lookupOptions: AbrLookupOptions = {}) {
-    const value = normaliseAbn(abn);
-    if (value === null || !isValidAbn(value)) throw new AbrError("invalid", "Not a valid ABN");
+    const value = abnOf(abn);
+    if (value === null) throw new AbrError("invalid", "Not a valid ABN");
     return lookup("abn", value, lookupOptions);
   }
 

@@ -2,12 +2,14 @@
 
 Australian and New Zealand business identifiers, and clients for the registers that issue them.
 
-- **Check digits**: ABN, ACN, ARBN, ARSN, NZBN, NZ IRD (and GST) numbers, GTIN-8/12/13/14 and GLN. Normalise, validate and format.
+- **Check digits**: ABN, GST branch numbers, ACN, ARBN, ARSN, NZBN, NZ IRD (and GST) numbers, GTIN-8/12/13/14 and GLN. Normalise, validate and format.
 - **ABN from ACN**: work out a company's ABN from its ACN, and the ACN an ABN might hold.
 - **`identify()`**: say which identifiers a string could be.
 - **ABR client**: look up ABNs and ACNs on the Australian Business Register, search by name, and check GST registration.
 - **NZBN client**: look up and search the New Zealand Business Number register, and check GST numbers.
 - **One record shape**: every ABR response version, and the NZBN API, come back as the same tidy record.
+- **Answers for a given day**: whether a record in hand was GST-registered or active on an invoice date, with no network.
+- **Business names for matching**: `normaliseBusinessName` strips legal forms and splits "t/a" and "ATF" names.
 - **Caching with Keyv**: records are cached for 90 days by default, in memory or in Redis, Postgres, SQLite or Workers KV.
 - **Runs anywhere**: Node 20+, Bun, browsers and Cloudflare Workers. It uses only standard web APIs.
 
@@ -34,16 +36,17 @@ formatAbn("51824753556"); // "51 824 753 556"
 isValidAcn("004 085 616"); // true
 ```
 
-| Identifier          | Validate           | Normalise            | Format                          | Rule                                                                                               |
-| ------------------- | ------------------ | -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| ABN                 | `isValidAbn`       | `normaliseAbn`       | `formatAbn` "51 824 753 556"    | Take 1 from the first digit, weight 10, 1, 3, 5, ... 19, sum divides by 89. No leading 0.          |
-| ACN                 | `isValidAcn`       | `normaliseAcn`       | `formatAcn` "000 014 675"       | Weight the first 8 digits 8 down to 1; check digit is (10 - sum mod 10) mod 10.                    |
-| ARBN                | `isValidArbn`      | `normaliseArbn`      | `formatArbn`                    | Same as the ACN. ASIC says so.                                                                     |
-| ARSN                | `isValidArsn`      | `normaliseArsn`      | `formatArsn`                    | Same as the ACN. ASIC says so.                                                                     |
-| NZBN                | `isValidNzbn`      | `normaliseNzbn`      | `formatNzbn`                    | A GTIN-13 (GLN) under GS1 New Zealand's prefix 94.                                                 |
-| IRD number (NZ GST) | `isValidIrdNumber` | `normaliseIrdNumber` | `formatIrdNumber` "049-091-850" | Inland Revenue's mod 11 check with primary and secondary weights; range 10,000,000 to 200,000,000. |
-| GTIN-8, 12, 13, 14  | `isValidGtin`      | `normaliseGtin`      |                                 | GS1 mod 10, weights 3 and 1 from the right.                                                        |
-| GLN                 | `isValidGln`       |                      |                                 | A 13-digit GS1 key, same check as GTIN-13.                                                         |
+| Identifier          | Validate                 | Normalise                  | Format                                       | Rule                                                                                               |
+| ------------------- | ------------------------ | -------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| ABN                 | `isValidAbn`             | `normaliseAbn`             | `formatAbn` "51 824 753 556"                 | Take 1 from the first digit, weight 10, 1, 3, 5, ... 19, sum divides by 89. No leading 0.          |
+| GST branch          | `isValidGstBranchNumber` | `normaliseGstBranchNumber` | `formatGstBranchNumber` "51 824 753 556 004" | A valid ABN followed by a 3-digit branch number, 001 to 999.                                       |
+| ACN                 | `isValidAcn`             | `normaliseAcn`             | `formatAcn` "000 014 675"                    | Weight the first 8 digits 8 down to 1; check digit is (10 - sum mod 10) mod 10.                    |
+| ARBN                | `isValidArbn`            | `normaliseArbn`            | `formatArbn`                                 | Same as the ACN. ASIC says so.                                                                     |
+| ARSN                | `isValidArsn`            | `normaliseArsn`            | `formatArsn`                                 | Same as the ACN. ASIC says so.                                                                     |
+| NZBN                | `isValidNzbn`            | `normaliseNzbn`            | `formatNzbn`                                 | A GTIN-13 (GLN) under GS1 New Zealand's prefix 94.                                                 |
+| IRD number (NZ GST) | `isValidIrdNumber`       | `normaliseIrdNumber`       | `formatIrdNumber` "049-091-850"              | Inland Revenue's mod 11 check with primary and secondary weights; range 10,000,000 to 200,000,000. |
+| GTIN-8, 12, 13, 14  | `isValidGtin`            | `normaliseGtin`            |                                              | GS1 mod 10, weights 3 and 1 from the right.                                                        |
+| GLN                 | `isValidGln`             |                            |                                              | A 13-digit GS1 key, same check as GTIN-13.                                                         |
 
 Normalise functions return the digits, or `null` when the input has the wrong length or other characters. They don't test the check digits. Format functions return `null` for an invalid number.
 
@@ -68,6 +71,19 @@ formatNzbn("9429000000017", { grouped: true }); // "9429 000 000 017"
 ```
 
 ARBNs and ARSNs were added because ASIC issues them with the ACN formula and they turn up in the same places as ACNs. GLNs were added because NZBNs and NZBN organisation parts are GLNs. Tax file numbers are in `@nexustech/au-tax`.
+
+### GST branch numbers
+
+A GST branch has its own registration number: the parent's ABN followed by a 3-digit branch number, as in "51 824 753 556 004". Its tax invoices show that number.
+
+```ts
+import { parseGstBranchNumber } from "@nexustech/au-business";
+
+parseGstBranchNumber("51 824 753 556 004"); // { abn: "51824753556", branch: "004" }
+parseGstBranchNumber("51 824 753 556 000"); // null: 000 is not a branch
+```
+
+`identify` reports them as `"gst-branch"`. A 14-digit number can also be a valid GTIN-14, so check the context.
 
 ### ABN from ACN
 
@@ -129,6 +145,8 @@ const results = await abr.searchByName("telstra", { states: ["VIC"], maxResults:
 
 `fresh: true` skips the cache read and stores the new record. `history: true` asks for historical details (earlier names, addresses, statuses and GST periods), and is cached under its own key. `isRegisteredForGst` uses history when you pass `asAt`, so past dates are answered from every GST period.
 
+`lookupAbn` and `isRegisteredForGst` also take a GST branch number, and answer for the parent ABN. The ABR has no record of its own for a branch, and it doesn't publish branch registrations.
+
 The client checks the ABN or ACN locally first. It never calls the ABR for an invalid one: it throws an `AbrError` with code `"invalid"`.
 
 Options for `createAbrClient`:
@@ -153,15 +171,16 @@ The WSDL also lists `ABRSearchByNameAdvancedSimpleProtocol2023`, which drops the
 
 Failures throw an `AbrError` (a `RegisterError`) with a `code`:
 
-| Code            | When                                                                        |
-| --------------- | --------------------------------------------------------------------------- |
-| `"invalid"`     | The ABN, ACN or search is invalid, locally or by the ABR's reckoning.       |
-| `"not-found"`   | Only from `normaliseAbrRecord`. The client returns `null` instead.          |
-| `"auth"`        | The GUID isn't recognised, or isn't registered for the service.             |
-| `"unavailable"` | HTTP errors, network errors, unreadable responses, any other ABR exception. |
-| `"timeout"`     | No answer within `timeoutMs`.                                               |
+| Code             | When                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `"invalid"`      | The ABN, ACN or search is invalid, locally or by the ABR's reckoning.               |
+| `"not-found"`    | Only from `normaliseAbrRecord`. The client returns `null` instead.                  |
+| `"auth"`         | The GUID isn't recognised, or isn't registered for the service.                     |
+| `"rate-limited"` | HTTP 429. `retryAfterMs` says how long to wait, when the register sent Retry-After. |
+| `"unavailable"`  | HTTP errors, network errors, unreadable responses, any other ABR exception.         |
+| `"timeout"`      | No answer within `timeoutMs`.                                                       |
 
-`status` holds the HTTP status and `detail` the ABR's own text, when there is one. Errors are never cached. "Not found" is cached for `notFoundTtlMs`.
+`status` holds the HTTP status and `detail` the ABR's own text, when there is one. `retryAfterMs` reads Retry-After as seconds or an HTTP date; it is `undefined` without one. The ABR publishes no rate limit, so this is a precaution. Errors are never cached. "Not found" is cached for `notFoundTtlMs`.
 
 ```ts
 import { AbrError } from "@nexustech/au-business";
@@ -209,7 +228,7 @@ Authentication: pass `subscriptionKey` (sent as `Ocp-Apim-Subscription-Key`), or
 
 Businesses choose whether to show their GST number on the register. So `isRegisteredForGst` returning `false` means "no GST number shown", not "not registered". The register doesn't record when a GST number stopped.
 
-The other options (`cache`, `cacheTtlMs`, `notFoundTtlMs`, `fetch`, `timeoutMs`, `baseUrl`, `includeRaw`) work as they do for the ABR client. Errors are `NzbnError`s with the same codes: 401 and 403 are `"auth"`, 400 is `"invalid"`, 429 and 5xx are `"unavailable"`.
+The other options (`cache`, `cacheTtlMs`, `notFoundTtlMs`, `fetch`, `timeoutMs`, `baseUrl`, `includeRaw`) work as they do for the ABR client. Errors are `NzbnError`s with the same codes: 401 and 403 are `"auth"`, 400 is `"invalid"`, 429 is `"rate-limited"` (with `retryAfterMs`), and 5xx is `"unavailable"`.
 
 ## The record shape
 
@@ -244,6 +263,8 @@ interface BusinessRecordBase {
 interface AbnRecord extends BusinessRecordBase {
   scheme: "abn";
   abn: string;
+  suppressed: boolean; // the ABR withholds the names: name is ""
+  individualName: { given: string | null; otherGiven: string | null; family: string | null } | null;
   replacedAbns: string[];
   dgr: {
     kind: "entity" | "fund";
@@ -276,6 +297,49 @@ How the ABR record is built:
 - **Business names** arrived in v201205, so older versions give an empty list.
 - **ACN**: the ABR's `ASICNumber`. For a registered foreign company this is its ARBN.
 - **Location**: the main business physical address's state and postcode. The ABR shows nothing more precise.
+- **Individual names**: for a sole trader, `individualName` holds the current legal name in parts, so a printed "Alex Sample" can be compared with the given and family names in either order. `name` keeps the ABR's "SAMPLE, ALEX JORDAN".
+- **Suppressed**: when an entity has asked the ABR to withhold its details, the record has only the ABN, its status and GST. The ABR has no flag for this, so `suppressed` is true when the record has no main or legal name. `name` is then "", and `entityType` is `null`. The ABR's test ABN for this is 34 241 177 887.
+
+### On a given day
+
+`gstRegisteredOn` and `statusOn` answer for a calendar day from a record you already have. They make no network call and read no clock, so they suit a sandbox or a batch run. The day is an ISO date string, not a `Date`, so a time zone can't move it to the day before. An invalid date throws a `TypeError`.
+
+```ts
+import { gstRegisteredOn, statusOn } from "@nexustech/au-business";
+
+const record = await abr.lookupAbn("51 824 753 556", { history: true });
+gstRegisteredOn(record, "2026-03-08"); // true
+statusOn(record, "2026-03-08"); // { status: "Active", from: "1999-11-01", to: null, active: true }
+```
+
+- `statusOn` returns `null` when no status period covers the day: before the ABN existed, or when the record has no history for that day. Treat `null` as "unknown", not as "inactive". When two periods meet on a day, the later one wins.
+- ABR status "Active" is active. NZBN statuses follow `isActiveNzbnStatus`.
+- Both work on ABN and NZBN records.
+- A record looked up without `history: true` carries only the current periods. For any day other than the day it was retrieved, look the ABN up with history. Otherwise an ABN whose GST was cancelled and later restored looks unregistered for its first period.
+
+`periodCovers(period, day)` and `dateInZone(date, timeZone)` are exported too, for working with the periods directly.
+
+## Business names
+
+`normaliseBusinessName(name)` turns a name into the forms to compare, so a name printed on an invoice can be matched with the ABR's names. It returns an array, because one string can hold more than one name:
+
+```ts
+import { normaliseBusinessName } from "@nexustech/au-business";
+
+normaliseBusinessName("The Smith Family Trust"); // ["smith family trust"]
+normaliseBusinessName("ACME P/L"); // ["acme"]
+normaliseBusinessName("J. Smith & Co Pty Ltd ATF The Smith Trust T/A Smith's Plumbing");
+// ["j smith", "smith trust", "smiths plumbing"]
+```
+
+In order, it:
+
+1. applies NFKC and lowercases, and reads "&" as "and";
+2. splits on "t/a", "trading as", "ATF" and "as trustee for", which gives the trustee and the trust separately;
+3. removes apostrophes and dots ("joe's" becomes "joes", "p.t.y." becomes "pty"), turns other punctuation into spaces, and collapses spaces;
+4. drops the words pty, proprietary, ltd, limited, p/l, inc and co wherever they appear, then a leading "the", then an "and" left at the end ("Smith & Co").
+
+Empty results are left out, and a name that appears twice is kept once.
 
 `normaliseAbrSearchResults` and `normaliseNzbnSearchResults` turn search responses into `BusinessSearchResult`s: `{ scheme, id, name, nameType, status, active, score, location }`.
 
@@ -292,6 +356,8 @@ Each client keeps records in [Keyv](https://keyv.org) for `cacheTtlMs` (90 days)
 - a `Map`-like store.
 
 The default is an in-memory Keyv, which forgets everything on restart and isn't shared between instances.
+
+Each cached ABR record is stored with a record version (2 since 1.1.0). When the record gains fields the version changes, and a record stored under another version, or by 1.0 with none, is fetched again rather than returned without the new fields. Keys stay the same, so the refreshed record replaces the old one. "Not found" entries hold whatever the version.
 
 ### One client, made at startup
 
@@ -425,7 +491,18 @@ const abr = createAbrClient({
 });
 ```
 
-The package's own tests use real ABR responses captured on 12 December 2026 (with the GUID replaced by zeros), and NZBN responses built from the NZBN API's OpenAPI definition.
+The package's own tests use real ABR responses captured on 12 December 2026 (and the suppressed test ABN on 16 December 2026), with the GUID replaced by zeros, and NZBN responses built from the NZBN API's OpenAPI definition.
+
+### Test vectors
+
+The package ships its check-digit cases as JSON, so another implementation (such as a Rust identifier finder) can test that it agrees:
+
+```ts
+import vectors from "@nexustech/au-business/vectors/identifiers.json" with { type: "json" };
+// { version: 1, vectors: [{ input: "51\u00a0824\u00a0753\u00a0556", type: "abn", valid: true, normalised: "51824753556" }, ...] }
+```
+
+Each entry gives the `input`, the `type` (`abn`, `gst-branch`, `acn` or `nzbn`), what `isValid<Type>` returns (`valid`; `isValidGstBranchNumber` for `gst-branch`), and what `normalise<Type>` returns (`normalised`: the digits, or `null`). The inputs include spaces, no-break and narrow no-break spaces, figure spaces, hyphens, en dashes, dots, slashes and an "ABN" or "ACN" label. The package's tests check every entry, so the file can't drift from the code. It is also at `vectors/identifiers.json` in the published package.
 
 ## Sources
 
@@ -435,6 +512,8 @@ The package's own tests use real ABR responses captured on 12 December 2026 (wit
 - IRD number check and range: Inland Revenue, Payroll Calculations and Business Rules Specification 2026, section 6.1, and [Increase to IRD number validation upper limit](https://www.ird.govt.nz/updates/news-folder/2026/increase-to-ird-number-validation-upper-limit) (150,000,000 to 200,000,000).
 - GTIN and GLN check digit: [GS1 check digit calculator](https://www.gs1.org/services/how-calculate-check-digit-manually).
 - NZBN as a GS1 GLN, prefix 94: [About the NZBN](https://www.nzbn.govt.nz/whats-an-nzbn/about/) and [GS1 NZ company prefixes](https://support.gs1nz.org/hc/en-us/articles/360013360591-What-is-my-Company-Prefix-Company-Code).
+- GST branch numbers (the parent's ABN plus a branch extension; the ATO's example is 12 345 678 901 004): ATO, [GST branches](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/registering-for-gst/gst-groups-and-branches/gst-branches) and [Register GST or PAYG withholding branch](https://www.ato.gov.au/Forms/Register-GST-or-PAYG-withholding-branch).
+- Suppressed ABNs (only the ABN, status, GST and charity details are shown, and there are no legal or main names): ABR, [Web services response](https://abr.business.gov.au/Documentation/WebServiceResponse), and [ABN details help](https://abr.business.gov.au/AbnHistory/View/15509369910).
 - ABR XML web services, methods and types: [AbrXmlSearch.asmx](https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx) and its [WSDL](https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx?WSDL).
 - NZBN API v5: [NZBN API on the MBIE developer portal](https://portal.api.business.govt.nz/api/nzbn), including its OpenAPI definition.
 - Keyv storage adapters: [Keyv](https://keyv.org). Workers KV limits: [Cloudflare KV limits](https://developers.cloudflare.com/kv/platform/limits/).
