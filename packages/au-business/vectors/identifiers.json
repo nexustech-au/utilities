@@ -1,0 +1,240 @@
+{
+  "description": "Check-digit test vectors for @nexustech/au-business: normalised is what normalise<Type>() returns (null when the input is not the right digits), valid is what isValid<Type>() returns.",
+  "version": 1,
+  "vectors": [
+    {
+      "input": "51824753556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51-824-753-556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51–824–753–556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51.824.753.556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "51/824/753/556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "ABN 51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "ABN: 51824753556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "abn#51 824 753 556",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": " 51 824 753 556 ",
+      "type": "abn",
+      "valid": true,
+      "normalised": "51824753556"
+    },
+    {
+      "input": "88000014675",
+      "type": "abn",
+      "valid": true,
+      "normalised": "88000014675"
+    },
+    {
+      "input": "51824753557",
+      "type": "abn",
+      "valid": false,
+      "normalised": "51824753557"
+    },
+    {
+      "input": "12345678901",
+      "type": "abn",
+      "valid": false,
+      "normalised": "12345678901"
+    },
+    {
+      "input": "5182475355",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "518247535560",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "01824753556",
+      "type": "abn",
+      "valid": false,
+      "normalised": "01824753556"
+    },
+    {
+      "input": "51824753556a",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "51_824_753_556",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "004085616",
+      "type": "acn",
+      "valid": true,
+      "normalised": "004085616"
+    },
+    {
+      "input": "004 085 616",
+      "type": "acn",
+      "valid": true,
+      "normalised": "004085616"
+    },
+    {
+      "input": "004-085-616",
+      "type": "acn",
+      "valid": true,
+      "normalised": "004085616"
+    },
+    {
+      "input": "004.085.616",
+      "type": "acn",
+      "valid": true,
+      "normalised": "004085616"
+    },
+    {
+      "input": "ACN 004 085 616",
+      "type": "acn",
+      "valid": true,
+      "normalised": "004085616"
+    },
+    {
+      "input": "000 014 675",
+      "type": "acn",
+      "valid": true,
+      "normalised": "000014675"
+    },
+    {
+      "input": "004085617",
+      "type": "acn",
+      "valid": false,
+      "normalised": "004085617"
+    },
+    {
+      "input": "00408561",
+      "type": "acn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "0040856160",
+      "type": "acn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "9429000000017",
+      "type": "nzbn",
+      "valid": true,
+      "normalised": "9429000000017"
+    },
+    {
+      "input": "9429 0000 00017",
+      "type": "nzbn",
+      "valid": true,
+      "normalised": "9429000000017"
+    },
+    {
+      "input": "9429-000-000-017",
+      "type": "nzbn",
+      "valid": true,
+      "normalised": "9429000000017"
+    },
+    {
+      "input": "NZBN 9429000000017",
+      "type": "nzbn",
+      "valid": true,
+      "normalised": "9429000000017"
+    },
+    {
+      "input": "9429046393920",
+      "type": "nzbn",
+      "valid": true,
+      "normalised": "9429046393920"
+    },
+    {
+      "input": "9429000000018",
+      "type": "nzbn",
+      "valid": false,
+      "normalised": "9429000000018"
+    },
+    {
+      "input": "4006381333931",
+      "type": "nzbn",
+      "valid": false,
+      "normalised": "4006381333931"
+    },
+    {
+      "input": "942900000001",
+      "type": "nzbn",
+      "valid": false,
+      "normalised": null
+    }
+  ]
+}

@@ -83,10 +83,31 @@ export interface DgrEndorsement extends Period {
   current: boolean;
 }
 
+/** An individual's legal name in parts, as the ABR holds it. */
+export interface IndividualName {
+  given: string | null;
+  /** Other given (middle) names, space separated. */
+  otherGiven: string | null;
+  family: string | null;
+}
+
 /** A normalised Australian Business Register record. */
 export interface AbnRecord extends BusinessRecordBase {
   scheme: "abn";
   abn: string;
+  /**
+   * True when the ABR withholds the entity's details (ABN Lookup "suppressed").
+   * The record then has the ABN, its status and GST, but no names and no
+   * entity type, so `name` is "". The ABR has no flag for this: it is a record
+   * with no main or legal name.
+   */
+  suppressed: boolean;
+  /**
+   * For an individual (sole trader), the current legal name in parts. `name`
+   * still holds the ABR's display form, "FAMILY, GIVEN OTHER". `null` for
+   * other entities, suppressed records and the JSON service.
+   */
+  individualName: IndividualName | null;
   /** Earlier ABNs this one replaced. */
   replacedAbns: string[];
   dgr: DgrEndorsement[];

@@ -253,7 +253,10 @@ describe("createNzbnClient", () => {
       jsonResponse({ status: "404", errorDescription: "Not found" }, 404),
       jsonResponse(await fixture("nzbn/error-401.json"), 401),
       jsonResponse("not json", 500),
-      jsonResponse({ message: "Rate limit is exceeded" }, 429),
+      new Response(JSON.stringify({ message: "Rate limit is exceeded" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "30" },
+      }),
       jsonResponse({}, 400),
     ]);
     const client = createNzbnClient({ subscriptionKey: KEY, fetch });
@@ -269,8 +272,9 @@ describe("createNzbnClient", () => {
     });
     await expect(client.lookup("9429000000024")).rejects.toMatchObject({ code: "unavailable" });
     await expect(client.lookup("9429000000024")).rejects.toMatchObject({
-      code: "unavailable",
+      code: "rate-limited",
       detail: "Rate limit is exceeded",
+      retryAfterMs: 30_000,
     });
     await expect(client.lookup("9429000000024")).rejects.toMatchObject({ code: "invalid" });
     expect(fetch.calls).toHaveLength(5);

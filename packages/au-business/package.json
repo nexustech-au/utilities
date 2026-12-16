@@ -1,6 +1,6 @@
 {
   "name": "@nexustech/au-business",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Australian and New Zealand business identifiers: ABN, ACN, ARBN, ARSN, NZBN and GTIN checks, with ABR and NZBN register clients that normalise and cache their records.",
   "keywords": [
     "abn",
@@ -43,10 +43,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./vectors/identifiers.json": "./vectors/identifiers.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "vectors"
   ],
   "sideEffects": false,
   "engines": {

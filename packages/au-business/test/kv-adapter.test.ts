@@ -97,7 +97,7 @@ describe("Workers KV adapter", () => {
     await client.lookupAbn("51824753556");
     await client.lookupAbn("51824753556");
     expect(fetch.calls).toHaveLength(1);
-    const entry = data.get("biz:abr::abn:51824753556");
+    const entry = data.get("biz:abr::r2:abn:51824753556");
     expect(entry?.expirationTtl).toBe(90 * 24 * 60 * 60);
     expect(JSON.parse(entry?.value ?? "{}").value.found).toBe(true);
   });

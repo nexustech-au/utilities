@@ -2,7 +2,7 @@ import type Keyv from "keyv";
 import { isValidAbn, isValidAcn, normaliseAbn, normaliseAcn } from "./au";
 import { type CacheOption, cacheGet, cacheSet, resolveCache } from "./cache";
 import { AbrError, type RegisterErrorCode } from "./errors";
-import { codeForStatus, defaultFetch, type FetchLike, fetchText } from "./http";
+import { codeForStatus, defaultFetch, type FetchLike, fetchText, retryAfterMs } from "./http";
 import {
   type AbnRecord,
   type BusinessLocation,
@@ -11,6 +11,7 @@ import {
   dateInZone,
   type GstPeriod,
   gstStatus,
+  type IndividualName,
   type NamedPeriod,
   periodCovers,
   pickCurrent,
@@ -24,6 +25,13 @@ import { parseXml, XmlParseError } from "./xml";
 export const ABR_TIME_ZONE = "Australia/Sydney";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Part of every cache key. Bump it when AbnRecord gains or changes a field, so
+ * records cached by an older version are fetched again instead of served
+ * without it. 1.0 used no prefix.
+ */
+const RECORD_VERSION = "r2";
 
 /** Default ABR XML search endpoint. */
 export const ABR_BASE_URL = "https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx";
@@ -216,6 +224,19 @@ function individualName(value: unknown): string | null {
   return given === "" ? family : `${family}, ${given}`;
 }
 
+/** The current legal name of an individual, in parts. */
+function individualNameParts(values: unknown[]): IndividualName | null {
+  const current =
+    values.find((value) => toIsoDate(text(field(value, "effectiveTo"))) === null) ?? values[0];
+  if (current === undefined) return null;
+  const parts: IndividualName = {
+    given: text(field(current, "givenName")),
+    otherGiven: text(field(current, "otherGivenName")),
+    family: text(field(current, "familyName")),
+  };
+  return parts.given === null && parts.family === null ? null : parts;
+}
+
 function location(values: unknown[]): BusinessLocation | null {
   const periods = values
     .map((value) => ({
@@ -298,6 +319,7 @@ function normaliseEntity(entity: Loose, retrievedAt: string): AbnRecord {
 
   const mainNames = namedPeriods(list(entity.mainName), organisationName);
   const legalNames = namedPeriods(list(entity.legalName), individualName);
+  const suppressed = mainNames.length === 0 && legalNames.length === 0;
   const entityNames = [...mainNames, ...legalNames];
   const currentName = pickCurrent(entityNames);
   const tradingNames = namedPeriods(
@@ -335,6 +357,8 @@ function normaliseEntity(entity: Loose, retrievedAt: string): AbnRecord {
     statusHistory,
     location: location(list(entity.mainBusinessPhysicalAddress)),
     acn: digitsOrNull(entity.ASICNumber),
+    suppressed,
+    individualName: individualNameParts(list(entity.legalName)),
     replacedAbns: [...replacedAbns],
     dgr: dgrEndorsements(entity),
     acncRegistration: acnc,
@@ -374,6 +398,8 @@ function normaliseJson(json: Loose, retrievedAt: string): AbnRecord {
     statusHistory: status === "" ? [] : [{ status, from: statusFrom, to: null }],
     location: region === null && postcode === null ? null : { country: "AU", region, postcode },
     acn: digitsOrNull(json.Acn),
+    suppressed: text(json.EntityName) === null,
+    individualName: null,
     replacedAbns: [],
     dgr: [],
     acncRegistration: null,
@@ -592,6 +618,7 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
         {
           status: response.status,
           detail: response.text.slice(0, 200),
+          retryAfterMs: code === "rate-limited" ? retryAfterMs(response.headers) : undefined,
         },
       );
     }
@@ -604,7 +631,7 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
     lookupOptions: AbrLookupOptions,
   ): Promise<AbnRecord | null> {
     const history = lookupOptions.history === true;
-    const key = `${kind}:${id}${history ? ":history" : ""}`;
+    const key = `${RECORD_VERSION}:${kind}:${id}${history ? ":history" : ""}`;
     if (lookupOptions.fresh !== true) {
       const cached = await cacheGet<AbnRecord>(cache, key);
       if (cached !== undefined) return cached.found ? cached.record : null;

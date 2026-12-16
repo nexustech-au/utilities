@@ -52,6 +52,7 @@ export {
 } from "./gs1";
 export type { FetchLike } from "./http";
 export { type IdentifierMatch, type IdentifierType, identify } from "./identify";
+export { normaliseBusinessName } from "./names";
 export {
   formatIrdNumber,
   IRD_NUMBER_RANGE,
@@ -73,6 +74,7 @@ export {
   normaliseNzbnRecord,
   normaliseNzbnSearchResults,
 } from "./nzbn";
+export { assertIsoDate, gstRegisteredOn, type StatusOnDay, statusOn } from "./on-date";
 export type {
   AbnRecord,
   BusinessLocation,
@@ -81,11 +83,13 @@ export type {
   DgrEndorsement,
   GstPeriod,
   GstStatus,
+  IndividualName,
   NamedPeriod,
   NzbnRecord,
   Period,
   StatusPeriod,
 } from "./record";
+export { dateInZone, periodCovers } from "./record";
 export {
   type ParseXmlOptions,
   parseXml,

@@ -66,6 +66,20 @@ export async function fetchText(
 export function codeForStatus(status: number): RegisterErrorCode {
   if (status === 401 || status === 403) return "auth";
   if (status === 404) return "not-found";
+  if (status === 429) return "rate-limited";
   if (status === 400 || status === 422) return "invalid";
   return "unavailable";
+}
+
+/**
+ * Read a Retry-After header as milliseconds from `now`: either delay-seconds
+ * ("120") or an HTTP date. `undefined` when it is missing or unreadable; a
+ * date in the past gives 0.
+ */
+export function retryAfterMs(headers: Headers, now: number = Date.now()): number | undefined {
+  const value = headers.get("retry-after")?.trim();
+  if (value === undefined || value === "") return undefined;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const when = Date.parse(value);
+  return Number.isNaN(when) ? undefined : Math.max(0, when - now);
 }
