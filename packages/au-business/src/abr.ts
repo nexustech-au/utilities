@@ -27,11 +27,11 @@ export const ABR_TIME_ZONE = "Australia/Sydney";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Part of every cache key. Bump it when AbnRecord gains or changes a field, so
- * records cached by an older version are fetched again instead of served
- * without it. 1.0 used no prefix.
+ * Stored with every cached record. Bump it when AbnRecord gains or changes a
+ * field, so records cached by an older release are fetched again instead of
+ * served without it. 1.0 stored no version.
  */
-const RECORD_VERSION = "r2";
+const RECORD_VERSION = 2;
 
 /** Default ABR XML search endpoint. */
 export const ABR_BASE_URL = "https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx";
@@ -631,9 +631,9 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
     lookupOptions: AbrLookupOptions,
   ): Promise<AbnRecord | null> {
     const history = lookupOptions.history === true;
-    const key = `${RECORD_VERSION}:${kind}:${id}${history ? ":history" : ""}`;
+    const key = `${kind}:${id}${history ? ":history" : ""}`;
     if (lookupOptions.fresh !== true) {
-      const cached = await cacheGet<AbnRecord>(cache, key);
+      const cached = await cacheGet<AbnRecord>(cache, key, RECORD_VERSION);
       if (cached !== undefined) return cached.found ? cached.record : null;
     }
     const body = await call(kind === "abn" ? methods.abn : methods.asic, {
@@ -650,7 +650,7 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
       }
       throw error;
     }
-    await cacheSet(cache, key, { found: true, record }, cacheTtlMs);
+    await cacheSet(cache, key, { found: true, record, version: RECORD_VERSION }, cacheTtlMs);
     return record;
   }
 

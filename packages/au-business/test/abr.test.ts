@@ -638,18 +638,30 @@ describe("createAbrClient", () => {
     expect(fetch.calls).toHaveLength(3);
     expect(fetch.calls[2]?.url.searchParams.get("includeHistoricalDetails")).toBe("Y");
     // The cached record has no raw copy of the response.
-    const cached = (await client.cache.get("r2:abn:51824753556")) as { record: { raw?: unknown } };
+    const cached = (await client.cache.get("abn:51824753556")) as { record: { raw?: unknown } };
     expect(cached.record.raw).toBeUndefined();
   });
 
-  test("ignores records cached by 1.0, which lack the 1.1 fields", async () => {
+  test("stores the record version, and refetches records cached by 1.0", async () => {
     const fetch = fakeFetch(xmlResponse(await fixture("abr/xml-abn-v202001-ato.xml")));
     const client = createAbrClient({ guid: GUID, fetch });
+    // A 1.0 entry: same key, no version, and none of the 1.1 fields.
     await client.cache.set("abn:51824753556", { found: true, record: { name: "OLD SHAPE" } });
     const record = await client.lookupAbn("51824753556");
     expect(record?.name).toBe("AUSTRALIAN TAXATION OFFICE");
     expect(record?.suppressed).toBe(false);
     expect(fetch.calls).toHaveLength(1);
+    expect(await client.cache.get("abn:51824753556")).toMatchObject({ found: true, version: 2 });
+    await client.lookupAbn("51824753556");
+    expect(fetch.calls).toHaveLength(1);
+  });
+
+  test("a 1.0 'not found' entry still counts", async () => {
+    const fetch = fakeFetch([]);
+    const client = createAbrClient({ guid: GUID, fetch });
+    await client.cache.set("abn:51824753556", { found: false });
+    expect(await client.lookupAbn("51824753556")).toBeNull();
+    expect(fetch.calls).toHaveLength(0);
   });
 
   test("keeps raw only when asked", async () => {
@@ -668,7 +680,7 @@ describe("createAbrClient", () => {
     const record = await client.lookupAcn("000 014 675");
     expect(record?.abn).toBe("88000014675");
     expect(fetch.calls[0]?.url.href).toStartWith("https://proxy.example/abr/SearchByASICv201408?");
-    expect(await client.cache.get("r2:acn:000014675")).toBeDefined();
+    expect(await client.cache.get("acn:000014675")).toBeDefined();
   });
 
   test("never calls the ABR for an invalid ABN or ACN", async () => {
@@ -695,7 +707,7 @@ describe("createAbrClient", () => {
     expect(fetch.calls).toHaveLength(1);
     expect(await client.isRegisteredForGst("33051775556")).toBe(false);
 
-    const entry = store.get("abr::r2:abn:33051775556") as { expires: number } | string;
+    const entry = store.get("abr::abn:33051775556") as { expires: number } | string;
     const expires =
       typeof entry === "string"
         ? (JSON.parse(entry) as { expires: number }).expires
@@ -841,12 +853,12 @@ describe("createAbrClient", () => {
     });
     expect(viaKeyv.cache).toBe(keyv);
     await viaKeyv.lookupAbn("51824753556");
-    expect(await keyv.get("r2:abn:51824753556")).toMatchObject({ found: true });
+    expect(await keyv.get("abn:51824753556")).toMatchObject({ found: true });
 
     const map = new Map<string, unknown>();
     const viaMap = createAbrClient({ guid: GUID, fetch: fakeFetch(xmlResponse(xml)), cache: map });
     await viaMap.lookupAbn("51824753556");
-    expect([...map.keys()]).toEqual(["abr::r2:abn:51824753556"]);
+    expect([...map.keys()]).toEqual(["abr::abn:51824753556"]);
 
     // A Keyv from another copy of the package is recognised by its methods.
     const lookalike = {

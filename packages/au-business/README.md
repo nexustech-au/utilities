@@ -335,13 +335,13 @@ Each client keeps records in [Keyv](https://keyv.org) for `cacheTtlMs` (90 days)
 
 `cache` takes:
 
-- a `Keyv` instance, used as it is (the client's keys start with `r2:abn:`, `r2:acn:` or `nzbn:`, so one Keyv can serve both clients);
+- a `Keyv` instance, used as it is (the client's keys start with `abn:`, `acn:` or `nzbn:`, so one Keyv can serve both clients);
 - any Keyv storage adapter, such as `@keyv/redis`, wrapped in `new Keyv({ store, namespace: "abr" })` (or `"nzbn"`);
 - a `Map`-like store.
 
 The default is an in-memory Keyv, which forgets everything on restart and isn't shared between instances.
 
-ABR keys carry a record version (`r2:` since 1.1.0). When the record gains fields, the version changes, so records cached by an older release are fetched again rather than returned without the new fields. Old entries expire on their own TTL.
+Each cached ABR record is stored with a record version (2 since 1.1.0). When the record gains fields the version changes, and a record stored under another version, or by 1.0 with none, is fetched again rather than returned without the new fields. Keys stay the same, so the refreshed record replaces the old one. "Not found" entries hold whatever the version.
 
 ### One client, made at startup
 
