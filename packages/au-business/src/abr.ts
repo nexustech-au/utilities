@@ -1,5 +1,5 @@
 import type Keyv from "keyv";
-import { isValidAbn, isValidAcn, normaliseAbn, normaliseAcn } from "./au";
+import { abnOf, isValidAcn, normaliseAcn } from "./au";
 import { type CacheOption, cacheGet, cacheSet, resolveCache } from "./cache";
 import { AbrError, type RegisterErrorCode } from "./errors";
 import { codeForStatus, defaultFetch, type FetchLike, fetchText, retryAfterMs } from "./http";
@@ -569,7 +569,11 @@ export interface AbrSearchOptions {
 
 /** A client for the Australian Business Register's XML web services. */
 export interface AbrClient {
-  /** Look up an ABN. Returns `null` when it isn't on the register. */
+  /**
+   * Look up an ABN. Returns `null` when it isn't on the register. A GST branch
+   * number is accepted too, and gives the parent's record: the ABR holds no
+   * record for a branch.
+   */
   lookupAbn(abn: string, options?: AbrLookupOptions): Promise<AbnRecord | null>;
   /** Look up an ACN (or ARBN) through ASIC's number. Returns `null` when it isn't on the register. */
   lookupAcn(acn: string, options?: AbrLookupOptions): Promise<AbnRecord | null>;
@@ -577,7 +581,9 @@ export interface AbrClient {
   searchByName(name: string, options?: AbrSearchOptions): Promise<BusinessSearchResult[]>;
   /**
    * True when the ABN was registered for GST on `asAt` (default today, Sydney
-   * time). False when it wasn't, or the ABN isn't on the register.
+   * time). False when it wasn't, or the ABN isn't on the register. For a GST
+   * branch number this answers for the parent ABN: the ABR doesn't publish
+   * branch registrations.
    */
   isRegisteredForGst(abn: string, options?: { asAt?: Date; fresh?: boolean }): Promise<boolean>;
   /** The Keyv cache the client uses. */
@@ -655,8 +661,8 @@ export function createAbrClient(options: AbrClientOptions): AbrClient {
   }
 
   async function lookupAbn(abn: string, lookupOptions: AbrLookupOptions = {}) {
-    const value = normaliseAbn(abn);
-    if (value === null || !isValidAbn(value)) throw new AbrError("invalid", "Not a valid ABN");
+    const value = abnOf(abn);
+    if (value === null) throw new AbrError("invalid", "Not a valid ABN");
     return lookup("abn", value, lookupOptions);
   }
 

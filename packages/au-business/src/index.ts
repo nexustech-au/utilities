@@ -21,14 +21,18 @@ export {
   formatAcn,
   formatArbn,
   formatArsn,
+  formatGstBranchNumber,
   isValidAbn,
   isValidAcn,
   isValidArbn,
   isValidArsn,
+  isValidGstBranchNumber,
   normaliseAbn,
   normaliseAcn,
   normaliseArbn,
   normaliseArsn,
+  normaliseGstBranchNumber,
+  parseGstBranchNumber,
   possibleAcnFromAbn,
 } from "./au";
 export type { CacheOption } from "./cache";

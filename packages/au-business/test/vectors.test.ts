@@ -3,9 +3,11 @@ import pkg from "../package.json";
 import {
   isValidAbn,
   isValidAcn,
+  isValidGstBranchNumber,
   isValidNzbn,
   normaliseAbn,
   normaliseAcn,
+  normaliseGstBranchNumber,
   normaliseNzbn,
 } from "../src/index";
 import vectorFile from "../vectors/identifiers.json";
@@ -14,6 +16,7 @@ const checks = {
   abn: [normaliseAbn, isValidAbn],
   acn: [normaliseAcn, isValidAcn],
   nzbn: [normaliseNzbn, isValidNzbn],
+  "gst-branch": [normaliseGstBranchNumber, isValidGstBranchNumber],
 } as const;
 
 describe("published identifier vectors", () => {

@@ -1,6 +1,6 @@
 {
-  "description": "Check-digit test vectors for @nexustech/au-business: normalised is what normalise<Type>() returns (null when the input is not the right digits), valid is what isValid<Type>() returns.",
-  "version": 1,
+  "description": "Check-digit test vectors for @nexustech/au-business: normalised is what normalise<Type>() returns (normaliseGstBranchNumber for gst-branch) (null when the input is not the right digits), valid is what isValid<Type>() returns (isValidGstBranchNumber).",
+  "version": 2,
   "vectors": [
     {
       "input": "51824753556",
@@ -185,6 +185,78 @@
     {
       "input": "0040856160",
       "type": "acn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "51824753556004",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556004"
+    },
+    {
+      "input": "51 824 753 556 004",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556004"
+    },
+    {
+      "input": "51-824-753-556-004",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556004"
+    },
+    {
+      "input": "51 824 753 556 004",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556004"
+    },
+    {
+      "input": "ABN 51 824 753 556 004",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556004"
+    },
+    {
+      "input": "GST 51824753556 001",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556001"
+    },
+    {
+      "input": "51 824 753 556 999",
+      "type": "gst-branch",
+      "valid": true,
+      "normalised": "51824753556999"
+    },
+    {
+      "input": "51 824 753 556 000",
+      "type": "gst-branch",
+      "valid": false,
+      "normalised": "51824753556000"
+    },
+    {
+      "input": "51 824 753 557 004",
+      "type": "gst-branch",
+      "valid": false,
+      "normalised": "51824753557004"
+    },
+    {
+      "input": "12 345 678 901 004",
+      "type": "gst-branch",
+      "valid": false,
+      "normalised": "12345678901004"
+    },
+    {
+      "input": "51824753556",
+      "type": "gst-branch",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "5182475355600",
+      "type": "gst-branch",
       "valid": false,
       "normalised": null
     },

@@ -8,6 +8,7 @@ import {
   formatAcn,
   formatArbn,
   formatArsn,
+  formatGstBranchNumber,
   formatIrdNumber,
   formatNzbn,
   gs1CheckDigit,
@@ -19,6 +20,7 @@ import {
   isValidArbn,
   isValidArsn,
   isValidGln,
+  isValidGstBranchNumber,
   isValidGtin,
   isValidIrdNumber,
   isValidNzbn,
@@ -27,9 +29,11 @@ import {
   normaliseAcn,
   normaliseArbn,
   normaliseArsn,
+  normaliseGstBranchNumber,
   normaliseGtin,
   normaliseIrdNumber,
   normaliseNzbn,
+  parseGstBranchNumber,
   possibleAcnFromAbn,
 } from "../src/index";
 
@@ -59,6 +63,38 @@ describe("ABN", () => {
   test("formats", () => {
     expect(formatAbn("51824753556")).toBe("51 824 753 556");
     expect(formatAbn("51824753557")).toBeNull();
+  });
+});
+
+describe("GST branch numbers", () => {
+  test("are a valid ABN and a branch from 001 to 999", () => {
+    expect(isValidGstBranchNumber("51 824 753 556 004")).toBe(true);
+    expect(isValidGstBranchNumber("GST 51824753556001")).toBe(true);
+    expect(isValidGstBranchNumber("51 824 753 556 999")).toBe(true);
+    expect(isValidGstBranchNumber("51 824 753 556 000")).toBe(false);
+    expect(isValidGstBranchNumber("51 824 753 557 004")).toBe(false);
+    expect(isValidGstBranchNumber("51 824 753 556")).toBe(false);
+    expect(isValidGstBranchNumber("51 824 753 556 04")).toBe(false);
+  });
+
+  test("normalise, parse and format", () => {
+    expect(normaliseGstBranchNumber("ABN 51-824-753-556-004")).toBe("51824753556004");
+    expect(normaliseGstBranchNumber("51 824 753 557 004")).toBe("51824753557004");
+    expect(normaliseGstBranchNumber("51824753556")).toBeNull();
+    expect(parseGstBranchNumber("51824753556004")).toEqual({ abn: "51824753556", branch: "004" });
+    expect(parseGstBranchNumber("51824753556000")).toBeNull();
+    expect(parseGstBranchNumber("x")).toBeNull();
+    expect(formatGstBranchNumber("51824753556004")).toBe("51 824 753 556 004");
+    expect(formatGstBranchNumber("51824753557004")).toBeNull();
+  });
+
+  test("identify finds them", () => {
+    expect(identify("51 824 753 556 004")).toContainEqual({
+      type: "gst-branch",
+      value: "51824753556004",
+      formatted: "51 824 753 556 004",
+    });
+    expect(identify("51 824 753 556 000").map((match) => match.type)).not.toContain("gst-branch");
   });
 });
 

@@ -41,6 +41,56 @@ export function formatAbn(input: string): string | null {
 }
 
 // ---------------------------------------------------------------------------
+// GST branch numbers
+// ---------------------------------------------------------------------------
+
+/**
+ * Normalise a GST branch registration number: the parent's ABN followed by a
+ * 3-digit branch number, such as "51 824 753 556 004". Strips spaces,
+ * hyphens, dots and an "ABN" or "GST" label. Returns the 14 digits, or `null`
+ * when the input has the wrong length or other characters. The ABN's check
+ * digits are not tested.
+ */
+export function normaliseGstBranchNumber(input: string): string | null {
+  const value = stripIdentifier(input, ["ABN", "GST"]);
+  return isDigits(value, 14) ? value : null;
+}
+
+/**
+ * Split a valid GST branch number into the parent's ABN and the branch number.
+ * Returns `null` unless the first 11 digits are a valid ABN and the branch is
+ * 001 to 999 (000 is not a branch).
+ */
+export function parseGstBranchNumber(input: string): { abn: string; branch: string } | null {
+  const value = normaliseGstBranchNumber(input);
+  if (value === null) return null;
+  const abn = value.slice(0, 11);
+  const branch = value.slice(11);
+  return branch !== "000" && isValidAbn(abn) ? { abn, branch } : null;
+}
+
+/** True when the input is a valid GST branch number: see {@link parseGstBranchNumber}. */
+export function isValidGstBranchNumber(input: string): boolean {
+  return parseGstBranchNumber(input) !== null;
+}
+
+/** Format a valid GST branch number as "51 824 753 556 004". `null` when it isn't valid. */
+export function formatGstBranchNumber(input: string): string | null {
+  const parsed = parseGstBranchNumber(input);
+  return parsed === null ? null : `${formatAbn(parsed.abn)} ${parsed.branch}`;
+}
+
+/**
+ * The ABN in an ABN or a GST branch number, or `null` when the input is
+ * neither. Used by the ABR client, so lookups accept either.
+ */
+export function abnOf(input: string): string | null {
+  const abn = normaliseAbn(input);
+  if (abn !== null) return isValidAbn(abn) ? abn : null;
+  return parseGstBranchNumber(input)?.abn ?? null;
+}
+
+// ---------------------------------------------------------------------------
 // ACN, ARBN, ARSN
 // ---------------------------------------------------------------------------
 

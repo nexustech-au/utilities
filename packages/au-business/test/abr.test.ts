@@ -642,6 +642,18 @@ describe("createAbrClient", () => {
     expect(cached.record.raw).toBeUndefined();
   });
 
+  test("a GST branch number looks up the parent ABN", async () => {
+    const fetch = fakeFetch(xmlResponse(await fixture("abr/xml-abn-v202001-ato.xml")));
+    const client = createAbrClient({ guid: GUID, fetch });
+    const record = await client.lookupAbn("51 824 753 556 004");
+    expect(record?.abn).toBe("51824753556");
+    expect(fetch.calls[0]?.url.searchParams.get("searchString")).toBe("51824753556");
+    expect(await client.isRegisteredForGst("51824753556004")).toBe(true);
+    expect(fetch.calls).toHaveLength(1);
+    await expect(client.lookupAbn("51 824 753 556 000")).rejects.toMatchObject({ code: "invalid" });
+    await expect(client.lookupAbn("51 824 753 557")).rejects.toMatchObject({ code: "invalid" });
+  });
+
   test("stores the record version, and refetches records cached by 1.0", async () => {
     const fetch = fakeFetch(xmlResponse(await fixture("abr/xml-abn-v202001-ato.xml")));
     const client = createAbrClient({ guid: GUID, fetch });

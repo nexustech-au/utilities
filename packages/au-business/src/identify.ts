@@ -1,4 +1,4 @@
-import { formatAbn, formatAcn, isValidAbn, isValidAcn } from "./au";
+import { formatAbn, formatAcn, formatGstBranchNumber, isValidAbn, isValidAcn } from "./au";
 import { stripIdentifier } from "./digits";
 import { isValidGtin, isValidNzbn } from "./gs1";
 import { formatIrdNumber, isValidIrdNumber } from "./nz";
@@ -6,6 +6,7 @@ import { formatIrdNumber, isValidIrdNumber } from "./nz";
 /** The identifiers that {@link identify} recognises. */
 export type IdentifierType =
   | "abn"
+  | "gst-branch"
   | "acn"
   | "arbn"
   | "arsn"
@@ -30,7 +31,8 @@ const LABELS = ["ABN", "ACN", "ARBN", "ARSN", "NZBN", "IRD", "GST", "GTIN", "EAN
 /**
  * Say which identifiers a string could be. Every match passes its length and
  * check-digit tests; a string can match several (a valid ACN is also a valid
- * ARBN and ARSN, and an NZBN is also a GTIN-13). Returns an empty array when
+ * ARBN and ARSN, an NZBN is also a GTIN-13, and a GST branch number may also
+ * be a GTIN-14). Returns an empty array when
  * nothing matches. The most likely business identifier comes first.
  */
 export function identify(input: string): IdentifierMatch[] {
@@ -41,6 +43,8 @@ export function identify(input: string): IdentifierMatch[] {
   if (value.length === 11 && isValidAbn(value)) {
     matches.push({ type: "abn", value, formatted: formatAbn(value) as string });
   }
+  const branch = value.length === 14 ? formatGstBranchNumber(value) : null;
+  if (branch !== null) matches.push({ type: "gst-branch", value, formatted: branch });
   if (value.length === 9 && isValidAcn(value)) {
     const formatted = formatAcn(value) as string;
     matches.push({ type: "acn", value, formatted });

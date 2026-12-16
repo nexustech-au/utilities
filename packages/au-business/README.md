@@ -2,7 +2,7 @@
 
 Australian and New Zealand business identifiers, and clients for the registers that issue them.
 
-- **Check digits**: ABN, ACN, ARBN, ARSN, NZBN, NZ IRD (and GST) numbers, GTIN-8/12/13/14 and GLN. Normalise, validate and format.
+- **Check digits**: ABN, GST branch numbers, ACN, ARBN, ARSN, NZBN, NZ IRD (and GST) numbers, GTIN-8/12/13/14 and GLN. Normalise, validate and format.
 - **ABN from ACN**: work out a company's ABN from its ACN, and the ACN an ABN might hold.
 - **`identify()`**: say which identifiers a string could be.
 - **ABR client**: look up ABNs and ACNs on the Australian Business Register, search by name, and check GST registration.
@@ -36,16 +36,17 @@ formatAbn("51824753556"); // "51 824 753 556"
 isValidAcn("004 085 616"); // true
 ```
 
-| Identifier          | Validate           | Normalise            | Format                          | Rule                                                                                               |
-| ------------------- | ------------------ | -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| ABN                 | `isValidAbn`       | `normaliseAbn`       | `formatAbn` "51 824 753 556"    | Take 1 from the first digit, weight 10, 1, 3, 5, ... 19, sum divides by 89. No leading 0.          |
-| ACN                 | `isValidAcn`       | `normaliseAcn`       | `formatAcn` "000 014 675"       | Weight the first 8 digits 8 down to 1; check digit is (10 - sum mod 10) mod 10.                    |
-| ARBN                | `isValidArbn`      | `normaliseArbn`      | `formatArbn`                    | Same as the ACN. ASIC says so.                                                                     |
-| ARSN                | `isValidArsn`      | `normaliseArsn`      | `formatArsn`                    | Same as the ACN. ASIC says so.                                                                     |
-| NZBN                | `isValidNzbn`      | `normaliseNzbn`      | `formatNzbn`                    | A GTIN-13 (GLN) under GS1 New Zealand's prefix 94.                                                 |
-| IRD number (NZ GST) | `isValidIrdNumber` | `normaliseIrdNumber` | `formatIrdNumber` "049-091-850" | Inland Revenue's mod 11 check with primary and secondary weights; range 10,000,000 to 200,000,000. |
-| GTIN-8, 12, 13, 14  | `isValidGtin`      | `normaliseGtin`      |                                 | GS1 mod 10, weights 3 and 1 from the right.                                                        |
-| GLN                 | `isValidGln`       |                      |                                 | A 13-digit GS1 key, same check as GTIN-13.                                                         |
+| Identifier          | Validate                 | Normalise                  | Format                                       | Rule                                                                                               |
+| ------------------- | ------------------------ | -------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| ABN                 | `isValidAbn`             | `normaliseAbn`             | `formatAbn` "51 824 753 556"                 | Take 1 from the first digit, weight 10, 1, 3, 5, ... 19, sum divides by 89. No leading 0.          |
+| GST branch          | `isValidGstBranchNumber` | `normaliseGstBranchNumber` | `formatGstBranchNumber` "51 824 753 556 004" | A valid ABN followed by a 3-digit branch number, 001 to 999.                                       |
+| ACN                 | `isValidAcn`             | `normaliseAcn`             | `formatAcn` "000 014 675"                    | Weight the first 8 digits 8 down to 1; check digit is (10 - sum mod 10) mod 10.                    |
+| ARBN                | `isValidArbn`            | `normaliseArbn`            | `formatArbn`                                 | Same as the ACN. ASIC says so.                                                                     |
+| ARSN                | `isValidArsn`            | `normaliseArsn`            | `formatArsn`                                 | Same as the ACN. ASIC says so.                                                                     |
+| NZBN                | `isValidNzbn`            | `normaliseNzbn`            | `formatNzbn`                                 | A GTIN-13 (GLN) under GS1 New Zealand's prefix 94.                                                 |
+| IRD number (NZ GST) | `isValidIrdNumber`       | `normaliseIrdNumber`       | `formatIrdNumber` "049-091-850"              | Inland Revenue's mod 11 check with primary and secondary weights; range 10,000,000 to 200,000,000. |
+| GTIN-8, 12, 13, 14  | `isValidGtin`            | `normaliseGtin`            |                                              | GS1 mod 10, weights 3 and 1 from the right.                                                        |
+| GLN                 | `isValidGln`             |                            |                                              | A 13-digit GS1 key, same check as GTIN-13.                                                         |
 
 Normalise functions return the digits, or `null` when the input has the wrong length or other characters. They don't test the check digits. Format functions return `null` for an invalid number.
 
@@ -70,6 +71,19 @@ formatNzbn("9429000000017", { grouped: true }); // "9429 000 000 017"
 ```
 
 ARBNs and ARSNs were added because ASIC issues them with the ACN formula and they turn up in the same places as ACNs. GLNs were added because NZBNs and NZBN organisation parts are GLNs. Tax file numbers are in `@nexustech/au-tax`.
+
+### GST branch numbers
+
+A GST branch has its own registration number: the parent's ABN followed by a 3-digit branch number, as in "51 824 753 556 004". Its tax invoices show that number.
+
+```ts
+import { parseGstBranchNumber } from "@nexustech/au-business";
+
+parseGstBranchNumber("51 824 753 556 004"); // { abn: "51824753556", branch: "004" }
+parseGstBranchNumber("51 824 753 556 000"); // null: 000 is not a branch
+```
+
+`identify` reports them as `"gst-branch"`. A 14-digit number can also be a valid GTIN-14, so check the context.
 
 ### ABN from ACN
 
@@ -130,6 +144,8 @@ const results = await abr.searchByName("telstra", { states: ["VIC"], maxResults:
 | `cache`                                      | The Keyv instance the client uses.                                                                                                                                                                    |
 
 `fresh: true` skips the cache read and stores the new record. `history: true` asks for historical details (earlier names, addresses, statuses and GST periods), and is cached under its own key. `isRegisteredForGst` uses history when you pass `asAt`, so past dates are answered from every GST period.
+
+`lookupAbn` and `isRegisteredForGst` also take a GST branch number, and answer for the parent ABN. The ABR has no record of its own for a branch, and it doesn't publish branch registrations.
 
 The client checks the ABN or ACN locally first. It never calls the ABR for an invalid one: it throws an `AbrError` with code `"invalid"`.
 
@@ -486,7 +502,7 @@ import vectors from "@nexustech/au-business/vectors/identifiers.json" with { typ
 // { version: 1, vectors: [{ input: "51\u00a0824\u00a0753\u00a0556", type: "abn", valid: true, normalised: "51824753556" }, ...] }
 ```
 
-Each entry gives the `input`, the `type` (`abn`, `acn` or `nzbn`), what `isValid<Type>` returns (`valid`), and what `normalise<Type>` returns (`normalised`: the digits, or `null`). The inputs include spaces, no-break and narrow no-break spaces, figure spaces, hyphens, en dashes, dots, slashes and an "ABN" or "ACN" label. The package's tests check every entry, so the file can't drift from the code. It is also at `vectors/identifiers.json` in the published package.
+Each entry gives the `input`, the `type` (`abn`, `gst-branch`, `acn` or `nzbn`), what `isValid<Type>` returns (`valid`; `isValidGstBranchNumber` for `gst-branch`), and what `normalise<Type>` returns (`normalised`: the digits, or `null`). The inputs include spaces, no-break and narrow no-break spaces, figure spaces, hyphens, en dashes, dots, slashes and an "ABN" or "ACN" label. The package's tests check every entry, so the file can't drift from the code. It is also at `vectors/identifiers.json` in the published package.
 
 ## Sources
 
@@ -496,6 +512,7 @@ Each entry gives the `input`, the `type` (`abn`, `acn` or `nzbn`), what `isValid
 - IRD number check and range: Inland Revenue, Payroll Calculations and Business Rules Specification 2026, section 6.1, and [Increase to IRD number validation upper limit](https://www.ird.govt.nz/updates/news-folder/2026/increase-to-ird-number-validation-upper-limit) (150,000,000 to 200,000,000).
 - GTIN and GLN check digit: [GS1 check digit calculator](https://www.gs1.org/services/how-calculate-check-digit-manually).
 - NZBN as a GS1 GLN, prefix 94: [About the NZBN](https://www.nzbn.govt.nz/whats-an-nzbn/about/) and [GS1 NZ company prefixes](https://support.gs1nz.org/hc/en-us/articles/360013360591-What-is-my-Company-Prefix-Company-Code).
+- GST branch numbers (the parent's ABN plus a branch extension; the ATO's example is 12 345 678 901 004): ATO, [GST branches](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/registering-for-gst/gst-groups-and-branches/gst-branches) and [Register GST or PAYG withholding branch](https://www.ato.gov.au/Forms/Register-GST-or-PAYG-withholding-branch).
 - Suppressed ABNs (only the ABN, status, GST and charity details are shown, and there are no legal or main names): ABR, [Web services response](https://abr.business.gov.au/Documentation/WebServiceResponse), and [ABN details help](https://abr.business.gov.au/AbnHistory/View/15509369910).
 - ABR XML web services, methods and types: [AbrXmlSearch.asmx](https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx) and its [WSDL](https://abr.business.gov.au/abrxmlsearch/AbrXmlSearch.asmx?WSDL).
 - NZBN API v5: [NZBN API on the MBIE developer portal](https://portal.api.business.govt.nz/api/nzbn), including its OpenAPI definition.
