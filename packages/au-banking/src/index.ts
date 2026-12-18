@@ -34,8 +34,15 @@ export {
   MAX_CRN_LENGTH,
   MIN_CRN_LENGTH,
 } from "./bpay";
-export type { BsbInfo, Institution } from "./bsb";
-export { bsbInfo, findInstitution, isValidBsb, listInstitutions, normaliseBsb } from "./bsb";
+export type { BsbInfo, Institution, RestoredBsb } from "./bsb";
+export {
+  bsbInfo,
+  findInstitution,
+  isValidBsb,
+  listInstitutions,
+  normaliseBsb,
+  restoreBsb,
+} from "./bsb";
 export type {
   BsbChange,
   BsbDirectory,

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   bsbInfo,
+  createBsbDirectory,
   findInstitution,
   INSTITUTIONS_AS_OF,
   isValidAccountNumber,
@@ -9,6 +10,8 @@ import {
   MAX_ACCOUNT_LENGTH,
   normaliseAccountNumber,
   normaliseBsb,
+  parseBsbDirectory,
+  restoreBsb,
 } from "../src/index";
 
 describe("normaliseBsb", () => {
@@ -25,6 +28,78 @@ describe("normaliseBsb", () => {
       expect(isValidBsb(bad)).toBe(false);
     }
     expect(isValidBsb("062-000")).toBe(true);
+  });
+});
+
+describe("restoreBsb", () => {
+  // A small directory: 012-003 is listed (as merged), 062-000 is open, 083-004 is not listed.
+  const directory = createBsbDirectory(
+    parseBsbDirectory(
+      [
+        '"012-003","ANZ","Merged","Refer to BSB 012-019","Sydney","NSW","2000","PEH"',
+        '"062-000","CBA","48 Martin Place Sydney","48 Martin Place","Sydney","NSW","2000","PENH"',
+      ].join("\n"),
+    ),
+  );
+
+  test("puts back the leading 0 when the prefix belongs to an institution", () => {
+    expect(restoreBsb("12003")).toEqual({
+      bsb: "012-003",
+      restored: true,
+      confirmedBy: "institution",
+    });
+    expect(restoreBsb(" 12003 ")?.bsb).toBe("012-003");
+    expect(restoreBsb("62000")?.bsb).toBe("062-000");
+    expect(restoreBsb("33000")?.bsb).toBe("033-000");
+    expect(restoreBsb("83004")?.bsb).toBe("083-004");
+  });
+
+  test("returns a six-digit BSB unchanged, without checking it", () => {
+    for (const input of ["012003", "012-003", "012 003", " 012-003 "]) {
+      expect(restoreBsb(input)).toEqual({ bsb: "012-003", restored: false, confirmedBy: null });
+    }
+    // Not looked up, even with a directory, and even when no institution owns the prefix.
+    expect(restoreBsb("083-004", directory)).toEqual({
+      bsb: "083-004",
+      restored: false,
+      confirmedBy: null,
+    });
+    expect(restoreBsb("992-000")?.restored).toBe(false);
+  });
+
+  test("refuses a padded BSB that no institution owns", () => {
+    // 071-234: no institution has 07. 021-000: 02 is only Northern Trust's 020.
+    expect(restoreBsb("71234")).toBeNull();
+    expect(restoreBsb("21000")).toBeNull();
+  });
+
+  test("with a directory, the padded BSB must be listed", () => {
+    expect(restoreBsb("12003", directory)).toEqual({
+      bsb: "012-003",
+      restored: true,
+      confirmedBy: "directory",
+    });
+    expect(restoreBsb("62000", directory)?.confirmedBy).toBe("directory");
+    // 083-004 is in NAB's range, but the directory doesn't list it.
+    expect(restoreBsb("83004", directory)).toBeNull();
+  });
+
+  test("refuses other lengths, separators, leading zeros and spreadsheet forms", () => {
+    for (const input of ["", "1200", "120", "01200", "12-003", "12 003", "12003.0", "1.2003E+4"]) {
+      expect(restoreBsb(input)).toBeNull();
+    }
+  });
+
+  test("leaves normaliseBsb and isValidBsb alone", () => {
+    expect(normaliseBsb("12003")).toBeNull();
+    expect(isValidBsb("12003")).toBe(false);
+  });
+
+  test("a number instead of a string is a TypeError", () => {
+    expect(() => restoreBsb(12003 as unknown as string)).toThrow(TypeError);
+    expect(restoreBsb(String(12003))?.bsb).toBe("012-003");
+    // normaliseBsb keeps its old behaviour: no error, and no restore.
+    expect(normaliseBsb(12003 as unknown as string)).toBeNull();
   });
 });
 

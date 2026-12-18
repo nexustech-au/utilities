@@ -1,4 +1,12 @@
-import { group, isDigits, stripIdentifier, toDigits } from "./digits";
+import {
+  endsLikeDecimal,
+  group,
+  isDigits,
+  numberDigits,
+  type RestoredIdentifier,
+  stripIdentifier,
+  toDigits,
+} from "./digits";
 
 /** GTIN lengths that GS1 defines. */
 export type GtinLength = 8 | 12 | 13 | 14;
@@ -41,6 +49,11 @@ export function isValidGtin(input: string, length?: GtinLength): boolean {
 /**
  * Append the GS1 check digit to a GTIN body of 7, 11, 12 or 13 digits.
  * Returns `null` for any other input.
+ *
+ * Use this when the input is a body that has no check digit yet. For a
+ * 13-digit GLN or GTIN-13 that lost its leading 0 (12 digits, check digit
+ * included), use {@link restoreGln} instead: the same 12 digits mean a
+ * different number to each function.
  */
 export function completeGtin(body: string): string | null {
   const value = stripIdentifier(body);
@@ -52,6 +65,37 @@ export function completeGtin(body: string): string | null {
 export function isValidGln(input: string): boolean {
   const value = stripIdentifier(input, ["GLN"]);
   return isDigits(value, 13) && isValidGtin(value, 13);
+}
+
+/**
+ * Put back the leading 0 of a GLN (or GTIN-13) that was stored as a number,
+ * such as 614141000012 for GLN 0614141000012.
+ *
+ * - 12 digits, written as a number (digits only, no leading 0, an optional
+ *   "GLN" label), get a 0 in front. The result must pass the GS1 check
+ *   digit, and comes back with `restored: true`.
+ * - A valid 13-digit GLN, in any form {@link isValidGln} accepts, comes back
+ *   unchanged with `restored: false`.
+ * - Anything else gives `null`, including spreadsheet forms like
+ *   "614141000012.0".
+ *
+ * A 12-digit input can also be a GTIN body without its check digit. That is
+ * {@link completeGtin}'s job, and it gives a different number. Only call this
+ * when the value is known to be a whole GLN. A 0 in front doesn't change the
+ * GS1 check, so a valid GTIN-12 (UPC-A) that doesn't start with 0 always
+ * restores: GS1 defines a GTIN-12 as a GTIN-13 that starts with 0.
+ *
+ * A restored GLN starts with 0, so it is never an NZBN (those start with
+ * 9429). Always tell the user, or record, when `restored` is true.
+ * {@link isValidGln} never restores zeros.
+ */
+export function restoreGln(input: string): RestoredIdentifier | null {
+  if (endsLikeDecimal(input)) return null;
+  if (isValidGln(input)) return { value: stripIdentifier(input, ["GLN"]), restored: false };
+  const short = numberDigits(input, ["GLN"]);
+  if (short === null || short.length !== 12) return null;
+  const padded = `0${short}`;
+  return isValidGtin(padded, 13) ? { value: padded, restored: true } : null;
 }
 
 // ---------------------------------------------------------------------------

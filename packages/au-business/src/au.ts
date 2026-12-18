@@ -1,4 +1,12 @@
-import { group, isDigits, stripIdentifier, toDigits } from "./digits";
+import {
+  endsLikeDecimal,
+  group,
+  isDigits,
+  numberDigits,
+  type RestoredIdentifier,
+  stripIdentifier,
+  toDigits,
+} from "./digits";
 
 const ABN_WEIGHTS = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19] as const;
 const ACN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 1] as const;
@@ -131,6 +139,33 @@ export function isValidAcn(input: string): boolean {
 export function formatAcn(input: string): string | null {
   const acn = normaliseAcn(input);
   return isValidNine(acn) ? group(acn as string, [3, 3, 3]) : null;
+}
+
+/**
+ * Put back the leading zeros of an ACN that was stored as a number, such as
+ * 4085616 for ACN 004 085 616. Use it only for a value already known to be an
+ * ACN, such as one from an ACN column or labelled "ACN". A random 7 or 8 digit
+ * number passes the ACN check about 1 time in 10, so this can't tell an ACN
+ * from any other number.
+ *
+ * - 7 or 8 digits, written as a number (digits only, no leading 0, an optional
+ *   "ACN" label), are padded to 9 with zeros. The result must pass the ACN
+ *   check, and comes back with `restored: true`.
+ * - A valid 9-digit ACN, in any form {@link isValidAcn} accepts, comes back
+ *   unchanged with `restored: false`, so callers can use this one function.
+ * - Anything else gives `null`, including spreadsheet forms like "4085616.0".
+ *
+ * Always tell the user, or record, when `restored` is true. {@link isValidAcn}
+ * and {@link normaliseAcn} never restore zeros.
+ */
+export function restoreAcn(input: string): RestoredIdentifier | null {
+  if (endsLikeDecimal(input)) return null;
+  const acn = normaliseAcn(input);
+  if (acn !== null) return isValidNine(acn) ? { value: acn, restored: false } : null;
+  const short = numberDigits(input, ["ACN"]);
+  if (short === null || short.length < 7 || short.length > 8) return null;
+  const padded = short.padStart(9, "0");
+  return isValidNine(padded) ? { value: padded, restored: true } : null;
 }
 
 /** Normalise an ARBN (Australian Registered Body Number) to 9 digits, or `null`. */
