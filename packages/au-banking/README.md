@@ -2,7 +2,7 @@
 
 Australian banking utilities for Node, Bun, browsers and Cloudflare Workers.
 
-- **BSBs**: normalise and check them, and read the institution and state from the digits.
+- **BSBs**: normalise and check them, read the institution and state from the digits, and put back a leading 0 that a spreadsheet dropped.
 - **The BSB directory**: parse AusPayNet's downloadable BSB files and look branches up, with closed and merged branches flagged.
 - **Account numbers**: normalise and check the format.
 - **BPAY**: check biller codes, and check or generate customer reference numbers (CRNs) with the biller's check digit routine.
@@ -46,6 +46,27 @@ A BSB is six digits. The first two or three identify the financial institution. 
 `isValidBsb` checks the format only. To know whether a branch exists, use the BSB directory.
 
 The institution table is AusPayNet's "Key to Abbreviations and BSB Numbers", taken on 12 December 2026 (`INSTITUTIONS_AS_OF`). AusPayNet changes it from time to time, so a new prefix may come back with `institution: null`. `findInstitution(bsb)` and `listInstitutions()` read the same table.
+
+### Restoring dropped leading zeros
+
+Spreadsheets and CSV exports often store a BSB as a number, so 012-003 becomes 12003. `normaliseBsb` and `isValidBsb` don't guess: they refuse 12003. `restoreBsb` puts the 0 back, but only when the result proves itself, and it always says so.
+
+```ts
+import { restoreBsb } from "@nexustech/au-banking";
+
+restoreBsb("12003"); // { bsb: "012-003", restored: true, confirmedBy: "institution" }
+restoreBsb("012 003"); // { bsb: "012-003", restored: false, confirmedBy: null }
+restoreBsb("71234"); // null: no institution owns 07
+restoreBsb("12003", directory); // { bsb: "012-003", restored: true, confirmedBy: "directory" }
+```
+
+- Five digits, with no leading 0, get a 0 in front. Whitespace around them is fine.
+- With a directory, the padded BSB must be listed in it. Without one, an institution in the bundled table must own its prefix.
+- A six-digit BSB comes back with `restored: false` and `confirmedBy: null`. It is not looked up, even when you pass a directory. Use `directory.lookup` to check that a BSB exists.
+- Anything else gives `null`, including "12-003" and "12003.0". A number instead of a string throws a `TypeError`.
+- When `restored` is true, tell the user or record it.
+
+BSBs that start with 0 belong to ANZ (01), Westpac (03, 04), NAB (05, 08), CBA (06), the Reserve Bank (09) and Northern Trust (020).
 
 ## The BSB directory
 

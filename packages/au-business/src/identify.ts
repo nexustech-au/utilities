@@ -34,6 +34,11 @@ const LABELS = ["ABN", "ACN", "ARBN", "ARSN", "NZBN", "IRD", "GST", "GTIN", "EAN
  * ARBN and ARSN, an NZBN is also a GTIN-13, and a GST branch number may also
  * be a GTIN-14). Returns an empty array when
  * nothing matches. The most likely business identifier comes first.
+ *
+ * It never puts back dropped leading zeros: "4085616" matches nothing, though
+ * it may be ACN 004 085 616. A short number could be many things, so use
+ * `restoreAcn` or `restoreGln` only when you already know what the
+ * value is.
  */
 export function identify(input: string): IdentifierMatch[] {
   const value = stripIdentifier(input, LABELS);

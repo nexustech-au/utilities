@@ -9,6 +9,8 @@ import {
   normaliseAcn,
   normaliseGstBranchNumber,
   normaliseNzbn,
+  restoreAcn,
+  restoreGln,
 } from "../src/index";
 import vectorFile from "../vectors/identifiers.json";
 
@@ -18,6 +20,8 @@ const checks = {
   nzbn: [normaliseNzbn, isValidNzbn],
   "gst-branch": [normaliseGstBranchNumber, isValidGstBranchNumber],
 } as const;
+
+const restorers = { acn: restoreAcn, gln: restoreGln } as const;
 
 describe("published identifier vectors", () => {
   test.each(vectorFile.vectors.map((v) => [v.type, JSON.stringify(v.input), v] as const))(
@@ -38,6 +42,30 @@ describe("published identifier vectors", () => {
       const ofType = vectorFile.vectors.filter((v) => v.type === type);
       expect(ofType.some((v) => v.valid)).toBe(true);
       expect(ofType.some((v) => !v.valid)).toBe(true);
+    }
+  });
+
+  test("are version 3", () => {
+    expect(vectorFile.version).toBe(3);
+  });
+
+  test.each(vectorFile.restore.map((v) => [v.type, JSON.stringify(v.input), v] as const))(
+    "restore %s %s",
+    (_type, _input, vector) => {
+      const restore = restorers[vector.type as keyof typeof restorers];
+      const expected =
+        vector.value === null ? null : { value: vector.value, restored: vector.restored };
+      expect(restore(vector.input)).toEqual(expected);
+      if (vector.value === null) expect(vector.restored).toBe(false);
+    },
+  );
+
+  test("cover restored, unchanged and refused values for every restore type", () => {
+    for (const type of Object.keys(restorers)) {
+      const ofType = vectorFile.restore.filter((v) => v.type === type);
+      expect(ofType.some((v) => v.restored)).toBe(true);
+      expect(ofType.some((v) => v.value !== null && !v.restored)).toBe(true);
+      expect(ofType.some((v) => v.value === null)).toBe(true);
     }
   });
 

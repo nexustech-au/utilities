@@ -1,3 +1,4 @@
+import type { BsbDirectory } from "./directory";
 import { INSTITUTION_ROWS } from "./institutions";
 
 /** A financial institution that owns a range of BSBs. */
@@ -89,4 +90,60 @@ export function bsbInfo(bsb: string): BsbInfo | null {
   const stateDigit = institution?.prefix.length === 3 ? null : normal.charAt(2);
   const states = stateDigit === null ? [] : (STATES[stateDigit] ?? []);
   return { bsb: normal, institution, stateDigit, states };
+}
+
+/**
+ * What {@link restoreBsb} returns. When `restored` is true, `confirmedBy` says what proved the
+ * restored BSB: `"directory"` when it is listed in the directory you passed, `"institution"` when
+ * its prefix belongs to an institution in the bundled table. When `restored` is false the BSB
+ * was already six digits, nothing was checked, and `confirmedBy` is null.
+ */
+export type RestoredBsb =
+  | {
+      /** The BSB as NNN-NNN. */
+      readonly bsb: string;
+      readonly restored: false;
+      readonly confirmedBy: null;
+    }
+  | {
+      /** The BSB as NNN-NNN, with its leading 0 put back. */
+      readonly bsb: string;
+      readonly restored: true;
+      readonly confirmedBy: "directory" | "institution";
+    };
+
+/**
+ * Put back the leading 0 of a BSB that was stored as a number, such as 12003 for 012-003.
+ * BSBs that start with 0 belong to ANZ (01), Westpac (03, 04), NAB (05, 08), CBA (06), the
+ * Reserve Bank (09) and Northern Trust (020).
+ *
+ * - Five digits with no leading 0, optionally with whitespace around them, get a 0 in front.
+ *   With a `directory`, the padded BSB must be listed in it (closed and merged BSBs count).
+ *   Without one, its prefix must belong to an institution in the bundled table. Otherwise the
+ *   result is null: a directory is never overruled by the table.
+ * - A six-digit BSB, in any form {@link normaliseBsb} accepts, comes back as NNN-NNN with
+ *   `restored: false`. It is not looked up, even when you pass a directory: this function only
+ *   decides about the missing 0. Use `directory.lookup` to check that a BSB exists.
+ * - Anything else gives null, including spreadsheet forms like "12003.0".
+ * - A number instead of a string throws a TypeError, as the `@nexustech/au-business` restore
+ *   functions do. Convert it with `String(value)` if you mean it.
+ *
+ * Always tell the user, or record, when `restored` is true. {@link normaliseBsb} and
+ * {@link isValidBsb} never restore zeros.
+ */
+export function restoreBsb(value: string, directory?: BsbDirectory): RestoredBsb | null {
+  if (typeof value !== "string") throw new TypeError("restoreBsb: the BSB must be a string");
+  const bsb = normaliseBsb(value);
+  if (bsb !== null) return { bsb, restored: false, confirmedBy: null };
+  const match = /^\s*([1-9]\d{4})\s*$/.exec(value);
+  if (!match) return null;
+  const padded = normaliseBsb(`0${match[1]}`) as string;
+  if (directory !== undefined) {
+    return directory.lookup(padded) === null
+      ? null
+      : { bsb: padded, restored: true, confirmedBy: "directory" };
+  }
+  return findInstitution(padded) === null
+    ? null
+    : { bsb: padded, restored: true, confirmedBy: "institution" };
 }

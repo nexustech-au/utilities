@@ -101,6 +101,34 @@ When the ACN's weighted sum divides by 89, both "10" and "99" make a valid ABN. 
 
 `possibleAcnFromAbn` (also exported as `acnFromAbn`) only says the ABN _could_ be a company ABN. About 1 in 10 other ABNs (sole traders, trusts, partnerships) also end in 9 digits that pass the ACN check. For the real answer, use the `acn` field of an ABR record.
 
+### Restoring dropped leading zeros
+
+Spreadsheets, CSV exports and old databases often store identifiers as numbers, so leading zeros are lost: ACN 004 085 616 becomes 4085616, and GLN 0614141000012 becomes 614141000012. The check functions don't guess: `isValidAcn("4085616")` is false.
+
+`restoreAcn` and `restoreGln` put the zeros back, but only when the padded value passes its check digit. They always say whether they did.
+
+```ts
+import { restoreAcn, restoreGln } from "@nexustech/au-business";
+
+restoreAcn("4085616"); // { value: "004085616", restored: true }
+restoreAcn("004 085 616"); // { value: "004085616", restored: false }
+restoreAcn("4085617"); // null: fails the check digit
+
+restoreGln("614141000012"); // { value: "0614141000012", restored: true }
+restoreGln("0614141000012"); // { value: "0614141000012", restored: false }
+```
+
+- `restoreAcn` pads 7 or 8 digits to 9. `restoreGln` pads 12 digits to 13.
+- A value already at full length comes back with `restored: false`, so you can use one function for every row.
+- The short value must look like a stored number: digits only, no leading 0, and an optional "ACN" or "GLN" label. Spaces inside, hyphens and spreadsheet forms such as "4085616.0" or "5.18248E+10" give `null`.
+- When `restored` is true, tell the user or record it.
+
+Use `restoreAcn` only for values you already know are ACNs, such as an ACN column. About 1 in 10 random 7 or 8 digit numbers pass the ACN check.
+
+A 12-digit number could also be a GTIN body without its check digit. `completeGtin` appends a check digit to a body; `restoreGln` puts back the 0 of a whole GLN. Pick the one that matches your data. A restored GLN starts with 0, so it is never an NZBN.
+
+`identify` never restores zeros, and nor do the `isValid` and `normalise` functions. IRD numbers need no restoring: `isValidIrdNumber` already accepts 8 digits.
+
 ### identify
 
 `identify()` lists every identifier a string could be. Each match passes its length and check-digit tests.
@@ -499,10 +527,14 @@ The package ships its check-digit cases as JSON, so another implementation (such
 
 ```ts
 import vectors from "@nexustech/au-business/vectors/identifiers.json" with { type: "json" };
-// { version: 1, vectors: [{ input: "51\u00a0824\u00a0753\u00a0556", type: "abn", valid: true, normalised: "51824753556" }, ...] }
+// {
+//   version: 3,
+//   vectors: [{ input: "51\u00a0824\u00a0753\u00a0556", type: "abn", valid: true, normalised: "51824753556" }, ...],
+//   restore: [{ input: "4085616", type: "acn", value: "004085616", restored: true }, ...],
+// }
 ```
 
-Each entry gives the `input`, the `type` (`abn`, `gst-branch`, `acn` or `nzbn`), what `isValid<Type>` returns (`valid`; `isValidGstBranchNumber` for `gst-branch`), and what `normalise<Type>` returns (`normalised`: the digits, or `null`). The inputs include spaces, no-break and narrow no-break spaces, figure spaces, hyphens, en dashes, dots, slashes and an "ABN" or "ACN" label. The package's tests check every entry, so the file can't drift from the code. It is also at `vectors/identifiers.json` in the published package.
+Each entry gives the `input`, the `type` (`abn`, `gst-branch`, `acn` or `nzbn`), what `isValid<Type>` returns (`valid`; `isValidGstBranchNumber` for `gst-branch`), and what `normalise<Type>` returns (`normalised`: the digits, or `null`). The inputs include spaces, no-break and narrow no-break spaces, figure spaces, hyphens, en dashes, dots, slashes and an "ABN" or "ACN" label. Version 3 adds `restore`: each entry gives the `input`, the `type` (`acn` or `gln`), the `value` that `restoreAcn` or `restoreGln` returns (`null` when it refuses the input), and `restored` (true when leading zeros were put back). Earlier fields are unchanged. The package's tests check every entry, so the file can't drift from the code. It is also at `vectors/identifiers.json` in the published package.
 
 ## Sources
 

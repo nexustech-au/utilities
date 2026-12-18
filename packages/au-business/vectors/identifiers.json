@@ -1,6 +1,6 @@
 {
-  "description": "Check-digit test vectors for @nexustech/au-business: normalised is what normalise<Type>() returns (normaliseGstBranchNumber for gst-branch) (null when the input is not the right digits), valid is what isValid<Type>() returns (isValidGstBranchNumber).",
-  "version": 2,
+  "description": "Check-digit test vectors for @nexustech/au-business. In vectors: normalised is what normalise<Type>() returns (normaliseGstBranchNumber for gst-branch) (null when the input is not the right digits), valid is what isValid<Type>() returns (isValidGstBranchNumber). In restore (added in version 3): value is the value restore<Type>() returns (restoreAcn, restoreGln), or null when it refuses the input, and restored is true when leading zeros were put back.",
+  "version": 3,
   "vectors": [
     {
       "input": "51824753556",
@@ -130,6 +130,36 @@
     },
     {
       "input": "",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "123",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "1616997152",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "16169$71528",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "5.18248E+10",
+      "type": "abn",
+      "valid": false,
+      "normalised": null
+    },
+    {
+      "input": "51824753556.0",
       "type": "abn",
       "valid": false,
       "normalised": null
@@ -307,6 +337,188 @@
       "type": "nzbn",
       "valid": false,
       "normalised": null
+    }
+  ],
+  "restore": [
+    {
+      "input": "4085616",
+      "type": "acn",
+      "value": "004085616",
+      "restored": true
+    },
+    {
+      "input": "2724334",
+      "type": "acn",
+      "value": "002724334",
+      "restored": true
+    },
+    {
+      "input": "10499966",
+      "type": "acn",
+      "value": "010499966",
+      "restored": true
+    },
+    {
+      "input": "ACN 4085616",
+      "type": "acn",
+      "value": "004085616",
+      "restored": true
+    },
+    {
+      "input": " 4085616 ",
+      "type": "acn",
+      "value": "004085616",
+      "restored": true
+    },
+    {
+      "input": "004085616",
+      "type": "acn",
+      "value": "004085616",
+      "restored": false
+    },
+    {
+      "input": "004 085 616",
+      "type": "acn",
+      "value": "004085616",
+      "restored": false
+    },
+    {
+      "input": "ACN 004-085-616",
+      "type": "acn",
+      "value": "004085616",
+      "restored": false
+    },
+    {
+      "input": "4085617",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "10499967",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "004085617",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "14675",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "0408561",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "04085616",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "4 085 616",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "4085616.0",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "5.18248E+10",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "51824753556.0",
+      "type": "acn",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "614141000012",
+      "type": "gln",
+      "value": "0614141000012",
+      "restored": true
+    },
+    {
+      "input": "GLN 614141000012",
+      "type": "gln",
+      "value": "0614141000012",
+      "restored": true
+    },
+    {
+      "input": "0614141000012",
+      "type": "gln",
+      "value": "0614141000012",
+      "restored": false
+    },
+    {
+      "input": "9429000000017",
+      "type": "gln",
+      "value": "9429000000017",
+      "restored": false
+    },
+    {
+      "input": "614141000013",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "0614141000013",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "036000291452",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "61414100001",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "614 141 000 012",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "614141000012.0",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "5.18248E+10",
+      "type": "gln",
+      "value": null,
+      "restored": false
+    },
+    {
+      "input": "51824753556.0",
+      "type": "gln",
+      "value": null,
+      "restored": false
     }
   ]
 }

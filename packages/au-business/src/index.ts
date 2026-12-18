@@ -34,8 +34,10 @@ export {
   normaliseGstBranchNumber,
   parseGstBranchNumber,
   possibleAcnFromAbn,
+  restoreAcn,
 } from "./au";
 export type { CacheOption } from "./cache";
+export type { RestoredIdentifier } from "./digits";
 export {
   AbrError,
   NzbnError,
@@ -53,6 +55,7 @@ export {
   isValidNzbn,
   normaliseGtin,
   normaliseNzbn,
+  restoreGln,
 } from "./gs1";
 export type { FetchLike } from "./http";
 export { type IdentifierMatch, type IdentifierType, identify } from "./identify";
