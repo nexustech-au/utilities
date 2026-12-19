@@ -1,5 +1,5 @@
 {
-  "$comment": "Invoice GST test vectors for @nexustech/au-tax calculateInvoice. CC0-1.0: no rights reserved. Amounts are whole cents. GST is 10%: 1/11 of a GST-inclusive amount or 1/10 of a GST-exclusive one, half a cent rounded away from zero. 'line' rounds each taxable line; 'invoice' rounds the GST on the taxable total once, then shares it across the taxable lines by the largest remainder (ties to the earlier line). Expected results were worked out independently of the package, with exact fractions.",
+  "$comment": "Invoice GST test vectors for @nexustech/au-tax calculateInvoice. CC0-1.0: no rights reserved. Amounts are whole cents. GST is 10%: 1/11 of a GST-inclusive amount or 1/10 of a GST-exclusive one, half a cent rounded away from zero. 'line' rounds each taxable line; 'invoice' rounds the GST on the taxable total once, then shares it across the taxable lines by the largest remainder (ties to the earlier line); 'unit' rounds the GST on one unit (unitAmount), multiplies it by the quantity and rounds the line. The amount stays the line's price in every method. Expected results were worked out independently of the package, with exact fractions.",
   "license": "CC0-1.0",
   "version": 1,
   "vectors": [
@@ -1594,6 +1594,749 @@
         "exclusive": 123456789,
         "gst": 12345679,
         "total": 135802468
+      }
+    },
+    {
+      "name": "5 x $25.00 including GST, rounded per unit: 5 x 2.27",
+      "lines": [
+        {
+          "amount": 12500,
+          "quantity": 5,
+          "unitAmount": 2500
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 11365,
+            "gst": 1135,
+            "total": 12500
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 11365,
+            "gst": 1135,
+            "total": 12500
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 11365,
+        "gst": 1135,
+        "total": 12500
+      }
+    },
+    {
+      "name": "5 x $25.00 including GST, rounded per line: 125 / 11",
+      "lines": [
+        {
+          "amount": 12500,
+          "quantity": 5,
+          "unitAmount": 2500
+        }
+      ],
+      "options": {
+        "rounding": "line",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "line",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 11364,
+            "gst": 1136,
+            "total": 12500
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 11364,
+            "gst": 1136,
+            "total": 12500
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 11364,
+        "gst": 1136,
+        "total": 12500
+      }
+    },
+    {
+      "name": "5 x $25.00 including GST, rounded once for the invoice",
+      "lines": [
+        {
+          "amount": 12500,
+          "quantity": 5,
+          "unitAmount": 2500
+        }
+      ],
+      "options": {
+        "rounding": "invoice",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "invoice",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 11364,
+            "gst": 1136,
+            "total": 12500
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 11364,
+            "gst": 1136,
+            "total": 12500
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 11364,
+        "gst": 1136,
+        "total": 12500
+      }
+    },
+    {
+      "name": "2.5 x $19.98 including GST, rounded per unit: 2.5 x 1.82",
+      "lines": [
+        {
+          "amount": 4995,
+          "quantity": 2.5,
+          "unitAmount": 1998
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4540,
+            "gst": 455,
+            "total": 4995
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4540,
+            "gst": 455,
+            "total": 4995
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4540,
+        "gst": 455,
+        "total": 4995
+      }
+    },
+    {
+      "name": "2.5 x $19.98 including GST, rounded per line",
+      "lines": [
+        {
+          "amount": 4995,
+          "quantity": 2.5,
+          "unitAmount": 1998
+        }
+      ],
+      "options": {
+        "rounding": "line",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "line",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4541,
+            "gst": 454,
+            "total": 4995
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4541,
+            "gst": 454,
+            "total": 4995
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4541,
+        "gst": 454,
+        "total": 4995
+      }
+    },
+    {
+      "name": "0.75 kg at $12.00 including GST, rounded per unit: 0.75 x 1.09 = 0.8175",
+      "lines": [
+        {
+          "amount": 900,
+          "quantity": 0.75,
+          "unitAmount": 1200
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 818,
+            "gst": 82,
+            "total": 900
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 818,
+            "gst": 82,
+            "total": 900
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 818,
+        "gst": 82,
+        "total": 900
+      }
+    },
+    {
+      "name": "three 5-cent units plus GST, rounded per unit: 3 x 0.01",
+      "lines": [
+        {
+          "amount": 15,
+          "quantity": 3,
+          "unitAmount": 5
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "no-gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "no-gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 15,
+            "gst": 3,
+            "total": 18
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 15,
+            "gst": 3,
+            "total": 18
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 15,
+        "gst": 3,
+        "total": 18
+      }
+    },
+    {
+      "name": "credit note: -5 x $25.00 including GST, rounded per unit",
+      "lines": [
+        {
+          "amount": -12500,
+          "quantity": -5,
+          "unitAmount": 2500
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": -11365,
+            "gst": -1135,
+            "total": -12500
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": -11365,
+            "gst": -1135,
+            "total": -12500
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": -11365,
+        "gst": -1135,
+        "total": -12500
+      }
+    },
+    {
+      "name": "credit note: -5 x $25.00 including GST, rounded per line",
+      "lines": [
+        {
+          "amount": -12500,
+          "quantity": -5,
+          "unitAmount": 2500
+        }
+      ],
+      "options": {
+        "rounding": "line",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "line",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": -11364,
+            "gst": -1136,
+            "total": -12500
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": -11364,
+            "gst": -1136,
+            "total": -12500
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": -11364,
+        "gst": -1136,
+        "total": -12500
+      }
+    },
+    {
+      "name": "units beside a GST-free line with no quantity, rounded per unit",
+      "lines": [
+        {
+          "amount": 12500,
+          "quantity": 5,
+          "unitAmount": 2500,
+          "id": "fittings"
+        },
+        {
+          "amount": 450,
+          "category": "gst-free",
+          "id": "bread"
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "id": "fittings",
+            "category": "taxable",
+            "exclusive": 11365,
+            "gst": 1135,
+            "total": 12500
+          },
+          {
+            "index": 1,
+            "id": "bread",
+            "category": "gst-free",
+            "exclusive": 450,
+            "gst": 0,
+            "total": 450
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 11365,
+            "gst": 1135,
+            "total": 12500
+          },
+          "gst-free": {
+            "exclusive": 450,
+            "gst": 0,
+            "total": 450
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 11815,
+        "gst": 1135,
+        "total": 12950
+      }
+    },
+    {
+      "name": "all four agree: 4 x $11.00 including GST, rounded per unit",
+      "lines": [
+        {
+          "amount": 4400,
+          "quantity": 4,
+          "unitAmount": 1100
+        }
+      ],
+      "options": {
+        "rounding": "unit",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "unit",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4000,
+        "gst": 400,
+        "total": 4400
+      }
+    },
+    {
+      "name": "all four agree: 4 x $11.00 including GST, rounded per line",
+      "lines": [
+        {
+          "amount": 4400,
+          "quantity": 4,
+          "unitAmount": 1100
+        }
+      ],
+      "options": {
+        "rounding": "line",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "line",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4000,
+        "gst": 400,
+        "total": 4400
+      }
+    },
+    {
+      "name": "all four agree: 4 x $11.00 including GST, the inclusive total / 11",
+      "lines": [
+        {
+          "amount": 4400,
+          "quantity": 4,
+          "unitAmount": 1100
+        }
+      ],
+      "options": {
+        "rounding": "invoice",
+        "pricesInclude": "gst"
+      },
+      "expected": {
+        "rounding": "invoice",
+        "pricesInclude": "gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4000,
+        "gst": 400,
+        "total": 4400
+      }
+    },
+    {
+      "name": "all four agree: 4 x $10.00 plus GST, the exclusive total x 0.10",
+      "lines": [
+        {
+          "amount": 4000,
+          "quantity": 4,
+          "unitAmount": 1000
+        }
+      ],
+      "options": {
+        "rounding": "invoice",
+        "pricesInclude": "no-gst"
+      },
+      "expected": {
+        "rounding": "invoice",
+        "pricesInclude": "no-gst",
+        "lines": [
+          {
+            "index": 0,
+            "category": "taxable",
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          }
+        ],
+        "byCategory": {
+          "taxable": {
+            "exclusive": 4000,
+            "gst": 400,
+            "total": 4400
+          },
+          "gst-free": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "export": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          },
+          "input-taxed": {
+            "exclusive": 0,
+            "gst": 0,
+            "total": 0
+          }
+        },
+        "exclusive": 4000,
+        "gst": 400,
+        "total": 4400
       }
     }
   ]

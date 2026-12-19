@@ -91,6 +91,33 @@ describe("calculateInvoice", () => {
       "pricesInclude",
     );
   });
+
+  test("per-unit rounding needs a quantity and a unit price on taxable lines only", () => {
+    const unit = { rounding: "unit" } as const;
+    expect(() => calculateInvoice([{ amount: 12500, quantity: 5 }], unit)).toThrow(
+      "lines[0].unitAmount",
+    );
+    expect(() => calculateInvoice([{ amount: 12500, unitAmount: 2500 }], unit)).toThrow(
+      "lines[0].quantity must be a finite number",
+    );
+    expect(() =>
+      calculateInvoice([{ amount: 1, quantity: Number.NaN, unitAmount: 1 }], unit),
+    ).toThrow("lines[0].quantity");
+    expect(calculateInvoice([{ amount: 450, category: "gst-free" }], unit).gst).toBe(0);
+    // The other methods ignore quantity and unit price.
+    expect(calculateInvoice([{ amount: 12500, quantity: 5 }]).gst).toBe(1136);
+  });
+
+  test("per-unit rounding reads a quantity exactly, whatever its written form", () => {
+    const gst = (quantity: number, unitAmount: number) =>
+      calculateInvoice([{ amount: 1, quantity, unitAmount }], { rounding: "unit" }).gst;
+    // 1e-7 x the GST on $10,000,000.00 (90,909,091 cents) is 9.09 cents.
+    expect(gst(1e-7, 1_000_000_000)).toBe(9);
+    // 1e21 units at 1 cent of GST each is more cents than a number holds exactly.
+    expect(() => gst(1e21, 11)).toThrow("gst is too large");
+    expect(gst(2.5, 1998)).toBe(455);
+    expect(gst(-0.5, 1100)).toBe(-50);
+  });
 });
 
 describe("checkParity", () => {
