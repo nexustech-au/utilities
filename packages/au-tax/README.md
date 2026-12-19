@@ -121,6 +121,29 @@ apportion(100, [1, 1, 1]); // [34, 33, 33]
 apportion(-100, [1, 1, 1]); // [-34, -33, -33]
 ```
 
+### Test vectors
+
+`vectors/invoice.json` holds invoice GST cases for checking another implementation, in another language, against this one:
+
+```ts
+import vectors from "@nexustech/au-tax/vectors/invoice.json" with { type: "json" };
+
+// { license: "CC0-1.0", version: 1,
+//   vectors: [{ name, lines: [{ amount: 1100 }], options: { rounding: "line", pricesInclude: "gst" },
+//               expected: { rounding, pricesInclude, lines, byCategory, exclusive, gst, total } }, ...] }
+```
+
+Each entry gives the `lines` and `options` for `calculateInvoice`, and its whole `expected` result. The cases cover:
+
+- per-line and per-invoice rounding, including pairs where the two give different GST;
+- prices with and without GST;
+- every category;
+- half-cent rounding;
+- credit notes and refund lines;
+- an empty invoice.
+
+The expected results were worked out with exact fractions, independently of this package. The package's tests check every entry, so the file can't drift from the code. The file covers GST only: a line's `amount` is already the whole line, so quantity times unit price is the caller's job.
+
 ## Tax invoice thresholds
 
 ```ts
