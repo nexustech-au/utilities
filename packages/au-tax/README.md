@@ -56,6 +56,8 @@ The ATO allows two ways to round an invoice with several taxable sales on it:
 
 With `rounding: "line"` each line is rounded to a whole cent, the case where your system records two decimal places. You and your customer don't have to use the same rule.
 
+Some suppliers' systems go one step further and round the GST on a single unit, then multiply it by the quantity. That's `rounding: "unit"`. It can differ from per-line rounding by up to half a cent per unit: 5 × $25.00 including GST is 5 × $2.27 = $11.35 per unit, but $125.00 ÷ 11 = $11.36 per line. Use it to check a supplier's figure when it doesn't match the other two.
+
 ### The rate
 
 The rate is an exact fraction, `{ numerator: 1, denominator: 10 }`, exported as `GST_RATE`. You can pass `{ rate }` to any GST function, but Australian GST is 10% and you should not need to. The option exists for tests.
@@ -84,7 +86,7 @@ invoice.byCategory["gst-free"]; // { exclusive: 450, gst: 0, total: 450 }
 - `amount` is the whole line in cents: work out unit price times quantity yourself.
 - `category` is `taxable` (the default), `gst-free`, `export` (a GST-free export, which goes to G2 on the BAS) or `input-taxed`. Only taxable lines carry GST.
 - `pricesInclude` is `"gst"` (the default: amounts include GST) or `"no-gst"` (GST is added on top).
-- `rounding` is `"line"` (the default) or `"invoice"`. With `"invoice"`, the invoice's GST is shared back across the taxable lines with `apportion`, so the lines still add up.
+- `rounding` is `"line"` (the default), `"invoice"` or `"unit"`. With `"invoice"`, the invoice's GST is shared back across the taxable lines with `apportion`, so the lines still add up. With `"unit"`, each taxable line also needs `quantity` (it may be fractional or negative) and `unitAmount` (one unit's price in cents, on the same basis as `amount`). The GST on one unit is rounded to the cent, multiplied by the quantity, and rounded to the cent again. `amount` is still the line's price.
 - Negative lines, such as discounts, are allowed.
 
 Every line, every category and the invoice balance: `exclusive + gst === total`.
@@ -120,6 +122,30 @@ import { apportion } from "@nexustech/au-tax";
 apportion(100, [1, 1, 1]); // [34, 33, 33]
 apportion(-100, [1, 1, 1]); // [-34, -33, -33]
 ```
+
+### Test vectors
+
+`vectors/invoice.json` holds invoice GST cases for checking another implementation, in another language, against this one:
+
+```ts
+import vectors from "@nexustech/au-tax/vectors/invoice.json" with { type: "json" };
+
+// { license: "CC0-1.0", version: 1,
+//   vectors: [{ name, lines: [{ amount: 1100 }], options: { rounding: "line", pricesInclude: "gst" },
+//               expected: { rounding, pricesInclude, lines, byCategory, exclusive, gst, total } }, ...] }
+```
+
+Each entry gives the `lines` and `options` for `calculateInvoice`, and its whole `expected` result. The cases cover:
+
+- per-line, per-invoice and per-unit rounding, including cases where they give different GST, and one where all of them agree;
+- fractional quantities;
+- prices with and without GST;
+- every category;
+- half-cent rounding;
+- credit notes and refund lines;
+- an empty invoice.
+
+The expected results were worked out with exact fractions, independently of this package. The package's tests check every entry, so the file can't drift from the code. The file covers GST only: a line's `amount` is already the whole line, so quantity times unit price is the caller's job. `quantity` and `unitAmount` are used only for per-unit rounding.
 
 ## Tax invoice thresholds
 

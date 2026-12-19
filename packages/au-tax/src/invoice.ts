@@ -9,11 +9,21 @@ import {
   isBalanced,
   type RateOptions,
 } from "./gst";
-import { assertCents, assertRate, type Rate, toCents } from "./money";
+import { assertCents, assertRate, divideAndRound, type Rate, toCents } from "./money";
 
 /** One line of an invoice. `amount` is the whole line (unit price times quantity) in cents. */
 export interface InvoiceLine {
   readonly amount: number;
+  /**
+   * The number of units, which may be fractional (`2.5`) or negative. Needed on taxable
+   * lines for `unit` rounding, and ignored by the other methods.
+   */
+  readonly quantity?: number;
+  /**
+   * One unit's price in cents, on the same basis as `amount` (`pricesInclude`). Needed on
+   * taxable lines for `unit` rounding, and ignored by the other methods.
+   */
+  readonly unitAmount?: number;
   /** Defaults to `taxable`. */
   readonly category?: GstCategory;
   /** Anything you want back on the result line, such as a SKU or row ID. */
@@ -26,8 +36,13 @@ export interface InvoiceLine {
  * - `invoice`: add up the unrounded GST and round once. This is the ATO's "total invoice
  *   rule". Each line's GST is then apportioned from the invoice figure so the lines still
  *   add up.
+ * - `unit`: round the GST on one unit (`unitAmount`) to the cent, multiply by the
+ *   `quantity`, and round that to the cent for the line. Some suppliers' systems work
+ *   this way. It can differ from `line` by up to half a cent per unit.
+ *
+ * In every method `amount` stays the line's price: GST is taken out of it, or added to it.
  */
-export type RoundingMethod = "line" | "invoice";
+export type RoundingMethod = "line" | "invoice" | "unit";
 
 /** Whether the line amounts already include GST (`gst`) or have GST added on top (`no-gst`). */
 export type PricesInclude = "gst" | "no-gst";
@@ -69,8 +84,8 @@ export function calculateInvoice(
 ): InvoiceResult {
   const rounding = options.rounding ?? "line";
   const pricesInclude = options.pricesInclude ?? "gst";
-  if (rounding !== "line" && rounding !== "invoice") {
-    throw new TypeError(`rounding must be "line" or "invoice", got ${String(rounding)}`);
+  if (rounding !== "line" && rounding !== "invoice" && rounding !== "unit") {
+    throw new TypeError(`rounding must be "line", "invoice" or "unit", got ${String(rounding)}`);
   }
   if (pricesInclude !== "gst" && pricesInclude !== "no-gst") {
     throw new TypeError(`pricesInclude must be "gst" or "no-gst", got ${String(pricesInclude)}`);
@@ -88,7 +103,11 @@ export function calculateInvoice(
       ? checked.map((line) =>
           line.category === "taxable" ? lineGst(line.amount, pricesInclude, rate) : 0,
         )
-      : invoiceGstByLine(checked, pricesInclude, rate);
+      : rounding === "unit"
+        ? checked.map((line, index) =>
+            line.category === "taxable" ? unitGst(lines[index], index, pricesInclude, rate) : 0,
+          )
+        : invoiceGstByLine(checked, pricesInclude, rate);
 
   const results: InvoiceLineResult[] = checked.map((line, index) => {
     const gst = gstByLine[index] ?? 0;
@@ -195,6 +214,35 @@ function lineGst(amount: number, pricesInclude: PricesInclude, rate: Rate): numb
     pricesInclude === "gst" ? gstOfInclusive(value, rate) : gstOfExclusive(value, rate),
     "gst",
   );
+}
+
+function unitGst(
+  line: InvoiceLine | undefined,
+  index: number,
+  pricesInclude: PricesInclude,
+  rate: Rate,
+): number {
+  const unitAmount = assertCents(line?.unitAmount, `lines[${index}].unitAmount`);
+  const quantity = exactQuantity(line?.quantity, `lines[${index}].quantity`);
+  const perUnit = BigInt(lineGst(unitAmount, pricesInclude, rate));
+  return toCents(divideAndRound(perUnit * quantity.units, 10n ** quantity.scale), "gst");
+}
+
+/** A quantity as an exact decimal: `units / 10^scale`, read from the number's shortest form. */
+function exactQuantity(value: unknown, name: string): { units: bigint; scale: bigint } {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TypeError(`${name} must be a finite number for unit rounding, got ${String(value)}`);
+  }
+  // String() of a finite number always has this shape, such as 2.5, -3 or 1.5e-7.
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(value)) as RegExpExecArray;
+  const [, sign = "", whole = "0", fraction = "", exponent = "0"] = match;
+  let units = BigInt(`${sign}${whole}${fraction}`);
+  let scale = BigInt(fraction.length) - BigInt(exponent);
+  if (scale < 0n) {
+    units *= 10n ** -scale;
+    scale = 0n;
+  }
+  return { units, scale };
 }
 
 function invoiceGstByLine(
