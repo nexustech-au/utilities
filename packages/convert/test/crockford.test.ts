@@ -59,7 +59,7 @@ describe("toCrockford", () => {
 
   test("messages say what was wrong", () => {
     expect(thrown(() => toCrockford("12 345")).message).toBe(
-      '"12 345" is not a whole number of 0 or more. Give a bigint, a safe integer, or a string of decimal digits.',
+      '"12 345" is not a whole number of 0 or more. Give a bigint, a safe integer, or a string of decimal digits, 0x and hex digits, or 0b and binary digits.',
     );
     expect(thrown(() => toCrockford(BigInt(-1))).message).toStartWith('"-1" is not');
     expect(thrown(() => toCrockford("35184372088832", 9)).message).toBe(

@@ -1,5 +1,5 @@
 {
-  "$comment": "Crockford Base 32 test vectors for @nexustech/convert toCrockford and fromCrockford. CC0-1.0: no rights reserved. Values are decimal strings, so they hold numbers beyond 2^53. A number is written in base 32 with Crockford's alphabet (0123456789ABCDEFGHJKMNPQRSTVWXYZ), most significant digit first, and padded on the left with 0 to the length when one is given. Decoding ignores case and reads I and L as 1 and O as 0. The numbers are not checked as ABNs, NZBNs or anything else. Expected results were worked out independently of the package.",
+  "$comment": "Crockford Base 32 test vectors for @nexustech/convert toCrockford and fromCrockford. CC0-1.0: no rights reserved. Values are strings, so they hold numbers beyond 2^53. Encode values are decimal digits, or 0x and hex digits, or 0b and binary digits; decode values are decimal. A number is written in base 32 with Crockford's alphabet (0123456789ABCDEFGHJKMNPQRSTVWXYZ), most significant digit first, and padded on the left with 0 to the length when one is given. Decoding ignores case and reads I and L as 1 and O as 0. The numbers are not checked as ABNs, NZBNs or anything else. Expected results were worked out independently of the package.",
   "license": "CC0-1.0",
   "version": 1,
   "encode": [
@@ -81,6 +81,40 @@
       "value": "1024",
       "length": 3,
       "encoded": "100"
+    },
+    {
+      "name": "hex",
+      "value": "0x2DFDC1C35",
+      "length": 9,
+      "encoded": "00BFXR71N"
+    },
+    {
+      "name": "hex, upper-case prefix and lower-case digits",
+      "value": "0X2dfdc1c35",
+      "length": 9,
+      "encoded": "00BFXR71N"
+    },
+    {
+      "name": "binary",
+      "value": "0b1011011111110111000001110000110101",
+      "length": 9,
+      "encoded": "00BFXR71N"
+    },
+    {
+      "name": "hex leading zeros are ignored",
+      "value": "0x00ff",
+      "encoded": "7Z"
+    },
+    {
+      "name": "a 128-bit number in hex, padded to 26",
+      "value": "0xffffffffffffffffffffffffffffffff",
+      "length": 26,
+      "encoded": "7ZZZZZZZZZZZZZZZZZZZZZZZZZ"
+    },
+    {
+      "name": "binary zero",
+      "value": "0b0",
+      "encoded": "0"
     }
   ],
   "decode": [
@@ -203,6 +237,42 @@
       "encoded": "12345678",
       "length": 9,
       "code": "invalid_length"
+    },
+    {
+      "name": "0x with no digits",
+      "function": "toCrockford",
+      "value": "0x",
+      "code": "invalid_value"
+    },
+    {
+      "name": "hex digit out of range",
+      "function": "toCrockford",
+      "value": "0xG1",
+      "code": "invalid_value"
+    },
+    {
+      "name": "binary digit out of range",
+      "function": "toCrockford",
+      "value": "0b102",
+      "code": "invalid_value"
+    },
+    {
+      "name": "octal is not accepted",
+      "function": "toCrockford",
+      "value": "0o17",
+      "code": "invalid_value"
+    },
+    {
+      "name": "underscore separators",
+      "function": "toCrockford",
+      "value": "0x_ff",
+      "code": "invalid_value"
+    },
+    {
+      "name": "signed hex",
+      "function": "toCrockford",
+      "value": "-0x1",
+      "code": "invalid_value"
     }
   ]
 }

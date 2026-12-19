@@ -48,20 +48,21 @@ function toBigInt(value: bigint | number | string): bigint {
     if (value >= ZERO) return value;
   } else if (typeof value === "number") {
     if (Number.isSafeInteger(value) && value >= 0) return BigInt(value);
-  } else if (/^[0-9]+$/.test(value)) {
+  } else if (/^(?:[0-9]+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/.test(value)) {
     return BigInt(value);
   }
   throw new CrockfordError(
     "invalid_value",
-    `${JSON.stringify(typeof value === "bigint" ? value.toString() : value)} is not a whole number of 0 or more. Give a bigint, a safe integer, or a string of decimal digits.`,
+    `${JSON.stringify(typeof value === "bigint" ? value.toString() : value)} is not a whole number of 0 or more. Give a bigint, a safe integer, or a string of decimal digits, 0x and hex digits, or 0b and binary digits.`,
   );
 }
 
 /**
  * Writes a whole number in Crockford Base 32, most significant digit first. With a
  * `length`, pads it on the left with `0` to that many characters, and throws if it
- * needs more. The number may be a bigint, a safe integer, or a string of decimal digits
- * (leading zeros ignored).
+ * needs more. The number may be a bigint, a safe integer, or a string: decimal digits,
+ * `0x` and hex digits, or `0b` and binary digits, in either case. Leading zeros are
+ * ignored.
  *
  * `toCrockford("12345678901", 9)` is `"00BFXR71N"`.
  */

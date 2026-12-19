@@ -183,11 +183,12 @@ import { CrockfordError, fromCrockford, toCrockford } from "@nexustech/convert";
 toCrockford("12345678901"); // "BFXR71N"
 toCrockford("12345678901", 9); // "00BFXR71N": padded on the left with 0
 toCrockford(9999999999999, 9); // "9317757ZZ"
+toCrockford("0x2DFDC1C35", 9); // "00BFXR71N": the same number as above, in hex
 fromCrockford("00bfxr71n"); // 12345678901n
 fromCrockford("00BFXR71N", 9); // 12345678901n, and the string must be 9 characters
 ```
 
-- **The number** may be a bigint, a safe integer, or a string of decimal digits. Leading zeros in a string are ignored, so give numbers that can start with 0 as they are and keep their length yourself.
+- **The number** may be a bigint, a safe integer, or a string: decimal digits, `0x` and hex digits, or `0b` and binary digits, in either case (`toCrockford("0xFF")` is `"7Z"`). No signs, spaces or underscores. Leading zeros are ignored (`0x00ff` is `0xff`), because it's the number that's encoded: pass a `length` for a fixed width, such as 26 for a 128-bit UUID or 52 for a SHA-256 hash.
 - **The alphabet** is `0123456789ABCDEFGHJKMNPQRSTVWXYZ`: no I, L, O or U. Output is upper case.
 - **Decoding** accepts either case and reads `I` and `L` as `1`, `O` as `0`. Hyphens, spaces and Crockford's optional check symbols are refused.
 - **`length`** pads the output with `0` to that many characters. If the number needs more, `toCrockford` throws rather than cut it. On `fromCrockford`, the string must be exactly that long. Nine characters hold any number below 32⁹ (35,184,372,088,832), so every 13-digit number fits.
@@ -195,7 +196,7 @@ fromCrockford("00BFXR71N", 9); // 12345678901n, and the string must be 9 charact
 - **Errors** are a `CrockfordError` with a `code`: `invalid_value` (not a whole number of 0 or more), `too_long`, `invalid_length` (a length that isn't a whole number above 0, or a string of the wrong length) or `invalid_character`.
 - It checks nothing about what the number means: check an identifier's own check digits before encoding and after decoding.
 
-[`vectors/crockford.json`](vectors/crockford.json) holds test vectors for encoding, decoding and errors (CC0), for checking another implementation against this one. Values are decimal strings, so they hold numbers beyond 2^53.
+[`vectors/crockford.json`](vectors/crockford.json) holds test vectors for encoding, decoding and errors (CC0), for checking another implementation against this one. Values are strings, so they hold numbers beyond 2^53.
 
 ```ts
 import vectors from "@nexustech/convert/vectors/crockford.json" with { type: "json" };
