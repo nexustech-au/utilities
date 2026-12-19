@@ -1,0 +1,208 @@
+{
+  "$comment": "Crockford Base 32 test vectors for @nexustech/convert toCrockford and fromCrockford. CC0-1.0: no rights reserved. Values are decimal strings, so they hold numbers beyond 2^53. A number is written in base 32 with Crockford's alphabet (0123456789ABCDEFGHJKMNPQRSTVWXYZ), most significant digit first, and padded on the left with 0 to the length when one is given. Decoding ignores case and reads I and L as 1 and O as 0. The numbers are not checked as ABNs, NZBNs or anything else. Expected results were worked out independently of the package.",
+  "license": "CC0-1.0",
+  "version": 1,
+  "encode": [
+    {
+      "name": "zero",
+      "value": "0",
+      "encoded": "0"
+    },
+    {
+      "name": "zero padded to 9",
+      "value": "0",
+      "length": 9,
+      "encoded": "000000000"
+    },
+    {
+      "name": "31 is the last single character",
+      "value": "31",
+      "encoded": "Z"
+    },
+    {
+      "name": "32 needs two characters",
+      "value": "32",
+      "encoded": "10"
+    },
+    {
+      "name": "an 11-digit number, unpadded",
+      "value": "12345678901",
+      "encoded": "BFXR71N"
+    },
+    {
+      "name": "an 11-digit number padded to 9",
+      "value": "12345678901",
+      "length": 9,
+      "encoded": "00BFXR71N"
+    },
+    {
+      "name": "leading zeros in the decimal string are ignored",
+      "value": "00012345678901",
+      "length": 9,
+      "encoded": "00BFXR71N"
+    },
+    {
+      "name": "the largest 11-digit number",
+      "value": "99999999999",
+      "length": 9,
+      "encoded": "02X47DSZZ"
+    },
+    {
+      "name": "10^11",
+      "value": "100000000000",
+      "length": 9,
+      "encoded": "02X47DT00"
+    },
+    {
+      "name": "a 13-digit number beginning 94",
+      "value": "9429041234563",
+      "length": 9,
+      "encoded": "8JDFAEGM3"
+    },
+    {
+      "name": "the largest 13-digit number",
+      "value": "9999999999999",
+      "length": 9,
+      "encoded": "9317757ZZ"
+    },
+    {
+      "name": "32^9 - 1, the largest that fits 9 characters",
+      "value": "35184372088831",
+      "length": 9,
+      "encoded": "ZZZZZZZZZ"
+    },
+    {
+      "name": "beyond 2^53, given as a string",
+      "value": "18446744073709551615",
+      "encoded": "FZZZZZZZZZZZZ"
+    },
+    {
+      "name": "length equal to the encoding adds nothing",
+      "value": "1024",
+      "length": 3,
+      "encoded": "100"
+    }
+  ],
+  "decode": [
+    {
+      "name": "canonical",
+      "encoded": "00BFXR71N",
+      "value": "12345678901"
+    },
+    {
+      "name": "lower case",
+      "encoded": "00bfxr71n",
+      "value": "12345678901"
+    },
+    {
+      "name": "I and L read as 1, O as 0",
+      "encoded": "0000000IL",
+      "value": "33"
+    },
+    {
+      "name": "o read as 0",
+      "encoded": "o1",
+      "value": "1"
+    },
+    {
+      "name": "leading zeros",
+      "encoded": "000000000",
+      "value": "0"
+    },
+    {
+      "name": "a 13-digit number",
+      "encoded": "9317757ZZ",
+      "value": "9999999999999"
+    },
+    {
+      "name": "length matches",
+      "encoded": "8JDFAEGM3",
+      "length": 9,
+      "value": "9429041234563"
+    }
+  ],
+  "errors": [
+    {
+      "name": "negative number",
+      "function": "toCrockford",
+      "value": -1,
+      "code": "invalid_value"
+    },
+    {
+      "name": "fraction",
+      "function": "toCrockford",
+      "value": 1.5,
+      "code": "invalid_value"
+    },
+    {
+      "name": "unsafe number",
+      "function": "toCrockford",
+      "value": 9007199254740993,
+      "code": "invalid_value"
+    },
+    {
+      "name": "not decimal digits",
+      "function": "toCrockford",
+      "value": "12 345",
+      "code": "invalid_value"
+    },
+    {
+      "name": "empty string",
+      "function": "toCrockford",
+      "value": "",
+      "code": "invalid_value"
+    },
+    {
+      "name": "signed string",
+      "function": "toCrockford",
+      "value": "-5",
+      "code": "invalid_value"
+    },
+    {
+      "name": "too long for the length",
+      "function": "toCrockford",
+      "value": "35184372088832",
+      "length": 9,
+      "code": "too_long"
+    },
+    {
+      "name": "length zero",
+      "function": "toCrockford",
+      "value": "1",
+      "length": 0,
+      "code": "invalid_length"
+    },
+    {
+      "name": "fractional length",
+      "function": "toCrockford",
+      "value": "1",
+      "length": 2.5,
+      "code": "invalid_length"
+    },
+    {
+      "name": "U is not in the alphabet",
+      "function": "fromCrockford",
+      "encoded": "U",
+      "code": "invalid_character"
+    },
+    {
+      "name": "hyphen",
+      "function": "fromCrockford",
+      "encoded": "0-1",
+      "code": "invalid_character"
+    },
+    {
+      "name": "empty",
+      "function": "fromCrockford",
+      "encoded": "",
+      "code": "invalid_character"
+    },
+    {
+      "name": "wrong length",
+      "function": "fromCrockford",
+      "encoded": "12345678",
+      "length": 9,
+      "code": "invalid_length"
+    }
+  ]
+}

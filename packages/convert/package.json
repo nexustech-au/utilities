@@ -1,7 +1,7 @@
 {
   "name": "@nexustech/convert",
-  "version": "1.0.0",
-  "description": "Case conversion for strings and object keys, such as snake_case API payloads to camelCase, with exceptions.",
+  "version": "1.1.0",
+  "description": "Case conversion for strings and object keys, such as snake_case API payloads to camelCase, with exceptions; and Crockford Base 32 for whole numbers.",
   "keywords": [
     "case",
     "camelcase",
@@ -14,6 +14,8 @@
     "convert-keys",
     "api",
     "json",
+    "crockford",
+    "base32",
     "typescript",
     "cloudflare-workers"
   ],
@@ -37,10 +39,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./vectors/crockford.json": "./vectors/crockford.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "vectors"
   ],
   "sideEffects": false,
   "engines": {
