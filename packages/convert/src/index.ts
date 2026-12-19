@@ -1,3 +1,5 @@
+export type { CrockfordErrorCode } from "./crockford";
+export { CrockfordError, fromCrockford, toCrockford } from "./crockford";
 export type { ConvertKeysOptions, KeyMatcher, KeyPath } from "./keys";
 export {
   ConvertKeysError,
