@@ -49,16 +49,21 @@ const STATES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Put a BSB in the standard NNN-NNN form. Accepts "062000", "062-000" and "062 000".
- * Returns null if the input is not six digits once spaces and one hyphen are removed.
+ * Put a BSB in the standard NNN-NNN form. Accepts "062000", "062-000", "062 000" and
+ * "062 - 000": between the two groups of three digits there may be one hyphen, with or without
+ * whitespace on either side, or whitespace alone. Returns null for anything else, such as two
+ * hyphens or another separator.
  */
 export function normaliseBsb(bsb: string): string | null {
-  const match = /^\s*(\d{3})[\s-]?(\d{3})\s*$/.exec(bsb);
+  // The separator is a hyphen with optional whitespace around it, or whitespace alone. Don't
+  // write it as \s*-?\s*: with the hyphen optional, the two adjacent \s* runs can split a long run
+  // of whitespace every possible way, and a non-matching input then takes quadratic time.
+  const match = /^\s*(\d{3})(?:\s*-\s*|\s+)?(\d{3})\s*$/.exec(bsb);
   if (!match) return null;
   return `${match[1]}-${match[2]}`;
 }
 
-/** True if the BSB is six digits, written as NNNNNN, NNN-NNN or NNN NNN. Checks format only. */
+/** True if the BSB is six digits in a form {@link normaliseBsb} accepts. Checks format only. */
 export function isValidBsb(bsb: string): boolean {
   return normaliseBsb(bsb) !== null;
 }

@@ -28,6 +28,7 @@ import { bsbInfo, isValidBsb, normaliseBsb } from "@nexustech/au-banking";
 
 normaliseBsb("062000"); // "062-000"
 normaliseBsb("062 000"); // "062-000"
+normaliseBsb("062 - 000"); // "062-000"
 normaliseBsb("62-000"); // null
 
 isValidBsb("062-000"); // true

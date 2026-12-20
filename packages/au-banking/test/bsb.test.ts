@@ -22,12 +22,38 @@ describe("normaliseBsb", () => {
     expect(normaliseBsb(" 062-000 ")).toBe("062-000");
   });
 
+  test("accepts a hyphen with whitespace on either side or both", () => {
+    expect(normaliseBsb("000 - 000")).toBe("000-000");
+    expect(normaliseBsb("000 -000")).toBe("000-000");
+    expect(normaliseBsb("000- 000")).toBe("000-000");
+    expect(normaliseBsb("062  -  000")).toBe("062-000");
+    expect(normaliseBsb("062\t-\t000")).toBe("062-000");
+    expect(isValidBsb("062 - 000")).toBe(true);
+  });
+
+  test("accepts a run of whitespace between the groups", () => {
+    expect(normaliseBsb("062  000")).toBe("062-000");
+    expect(normaliseBsb("062\t000")).toBe("062-000");
+  });
+
   test("rejects anything else", () => {
-    for (const bad of ["", "06200", "0620000", "062--000", "062-00a", "62-000", "062/000"]) {
+    const badForms = ["", "06200", "0620000", "062--000", "062 -- 000", "062 - - 000"];
+    for (const bad of [...badForms, "062-00a", "62-000", "062/000", "062 / 000"]) {
       expect(normaliseBsb(bad)).toBeNull();
       expect(isValidBsb(bad)).toBe(false);
     }
     expect(isValidBsb("062-000")).toBe(true);
+  });
+
+  test("handles long runs of whitespace in linear time", () => {
+    const run = " ".repeat(100_000);
+    const bad = [`062${run}x`, `062${run}-${run}x`, `${run}x`, `062-000${run}x`, `062${run}0x`];
+    const start = performance.now();
+    for (const input of bad) expect(normaliseBsb(input)).toBeNull();
+    expect(normaliseBsb(`${run}062${run}-${run}000${run}`)).toBe("062-000");
+    expect(normaliseBsb(`062${run}000`)).toBe("062-000");
+    // The old pattern took seconds on the first input; this one takes milliseconds.
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
 
