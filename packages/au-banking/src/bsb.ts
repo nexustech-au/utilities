@@ -55,7 +55,10 @@ const STATES: Readonly<Record<string, readonly string[]>> = {
  * hyphens or another separator.
  */
 export function normaliseBsb(bsb: string): string | null {
-  const match = /^\s*(\d{3})\s*-?\s*(\d{3})\s*$/.exec(bsb);
+  // The separator is a hyphen with optional whitespace around it, or whitespace alone. Don't
+  // write it as \s*-?\s*: with the hyphen optional, the two adjacent \s* runs can split a long run
+  // of whitespace every possible way, and a non-matching input then takes quadratic time.
+  const match = /^\s*(\d{3})(?:\s*-\s*|\s+)?(\d{3})\s*$/.exec(bsb);
   if (!match) return null;
   return `${match[1]}-${match[2]}`;
 }
