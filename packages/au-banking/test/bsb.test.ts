@@ -22,8 +22,23 @@ describe("normaliseBsb", () => {
     expect(normaliseBsb(" 062-000 ")).toBe("062-000");
   });
 
+  test("accepts a hyphen with whitespace on either side or both", () => {
+    expect(normaliseBsb("000 - 000")).toBe("000-000");
+    expect(normaliseBsb("000 -000")).toBe("000-000");
+    expect(normaliseBsb("000- 000")).toBe("000-000");
+    expect(normaliseBsb("062  -  000")).toBe("062-000");
+    expect(normaliseBsb("062\t-\t000")).toBe("062-000");
+    expect(isValidBsb("062 - 000")).toBe(true);
+  });
+
+  test("accepts a run of whitespace between the groups", () => {
+    expect(normaliseBsb("062  000")).toBe("062-000");
+    expect(normaliseBsb("062\t000")).toBe("062-000");
+  });
+
   test("rejects anything else", () => {
-    for (const bad of ["", "06200", "0620000", "062--000", "062-00a", "62-000", "062/000"]) {
+    const badForms = ["", "06200", "0620000", "062--000", "062 -- 000", "062 - - 000"];
+    for (const bad of [...badForms, "062-00a", "62-000", "062/000", "062 / 000"]) {
       expect(normaliseBsb(bad)).toBeNull();
       expect(isValidBsb(bad)).toBe(false);
     }
