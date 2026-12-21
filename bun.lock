@@ -12,26 +12,26 @@
     },
     "packages/au-banking": {
       "name": "@nexustech/au-banking",
-      "version": "0.0.0",
-    },
-    "packages/au-contact": {
-      "name": "@nexustech/au-contact",
-      "version": "0.0.0",
-    },
-    "packages/au-tax": {
-      "name": "@nexustech/au-tax",
-      "version": "0.0.0",
+      "version": "1.1.1",
     },
     "packages/au-business": {
       "name": "@nexustech/au-business",
-      "version": "0.0.0",
+      "version": "1.2.0",
       "dependencies": {
         "keyv": "^6.2.0",
       },
     },
+    "packages/au-contact": {
+      "name": "@nexustech/au-contact",
+      "version": "1.0.0",
+    },
+    "packages/au-tax": {
+      "name": "@nexustech/au-tax",
+      "version": "1.1.0",
+    },
     "packages/convert": {
       "name": "@nexustech/convert",
-      "version": "0.0.0",
+      "version": "1.1.0",
     },
   },
   "packages": {
@@ -59,11 +59,11 @@
 
     "@nexustech/au-banking": ["@nexustech/au-banking@workspace:packages/au-banking"],
 
+    "@nexustech/au-business": ["@nexustech/au-business@workspace:packages/au-business"],
+
     "@nexustech/au-contact": ["@nexustech/au-contact@workspace:packages/au-contact"],
 
     "@nexustech/au-tax": ["@nexustech/au-tax@workspace:packages/au-tax"],
-
-    "@nexustech/au-business": ["@nexustech/au-business@workspace:packages/au-business"],
 
     "@nexustech/convert": ["@nexustech/convert@workspace:packages/convert"],
 
