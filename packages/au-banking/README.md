@@ -4,7 +4,7 @@ Australian banking utilities for Node, Bun, browsers and Cloudflare Workers.
 
 - **BSBs**: normalise and check them, read the institution and state from the digits, and put back a leading 0 that a spreadsheet dropped.
 - **The BSB directory**: parse AusPayNet's downloadable BSB files and look branches up, with closed and merged branches flagged.
-- **Account numbers**: normalise and check the format.
+- **Account numbers**: normalise and check the format, and split a BSB and account number printed as one value.
 - **BPAY**: check biller codes, and check or generate customer reference numbers (CRNs) with the biller's check digit routine.
 - **ABA files**: write and read direct entry (BECS, also called Cemtex) files, with an optional balancing record.
 - **No dependencies**, and nothing that needs Node: it uses only standard JavaScript.
@@ -119,6 +119,21 @@ isValidAccountNumber("1234567890"); // false: more than 9 digits
 A valid account number is 1 to 9 digits, after removing spaces and hyphens, and not all zeros. Nine is the size of the account field in a direct entry file.
 
 Australia has no public, universal check digit for account numbers. Each institution has its own rules. This package checks the format only; only the bank can say an account exists.
+
+### BSB and account number together
+
+Cheques and some forms print the BSB and account number as one value. `splitBsbAndAccount` takes the first six digits as the BSB and the rest as the account number:
+
+```ts
+import { splitBsbAndAccount } from "@nexustech/au-banking";
+
+splitBsbAndAccount("062-000 12345678"); // { bsb: "062-000", account: "12345678" }
+splitBsbAndAccount("062-000-12345678"); // same
+splitBsbAndAccount("06200012345678"); // same
+splitBsbAndAccount("0620001"); // null: account too short
+```
+
+Whitespace around the value is ignored. The BSB is 3 digits, an optional single space or hyphen, then 3 digits. An optional single space or hyphen may follow it. The account is digits, with single spaces or hyphens allowed between them. It must be `MIN_SPLIT_ACCOUNT_LENGTH` (6) to `MAX_ACCOUNT_LENGTH` (9) digits and not all zeros. Without the minimum, any run of 7 or more digits would split. Anything else gives `null`.
 
 ## BPAY
 

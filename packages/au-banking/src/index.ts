@@ -23,7 +23,14 @@ export {
   MAX_WITHHOLDING_TAX,
   parseAbaFile,
 } from "./aba";
-export { isValidAccountNumber, MAX_ACCOUNT_LENGTH, normaliseAccountNumber } from "./account";
+export type { BsbAndAccount } from "./account";
+export {
+  isValidAccountNumber,
+  MAX_ACCOUNT_LENGTH,
+  MIN_SPLIT_ACCOUNT_LENGTH,
+  normaliseAccountNumber,
+  splitBsbAndAccount,
+} from "./account";
 export type { CrnRoutine } from "./bpay";
 export {
   CRN_ROUTINES,
