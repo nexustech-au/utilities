@@ -12,7 +12,7 @@
     },
     "packages/au-banking": {
       "name": "@nexustech/au-banking",
-      "version": "1.1.2",
+      "version": "1.2.0",
     },
     "packages/au-business": {
       "name": "@nexustech/au-business",
