@@ -9,7 +9,7 @@ Australian and New Zealand business identifiers, and clients for the registers t
 - **NZBN client**: look up and search the New Zealand Business Number register, and check GST numbers.
 - **One record shape**: every ABR response version, and the NZBN API, come back as the same tidy record.
 - **Answers for a given day**: whether a record in hand was GST-registered or active on an invoice date, with no network.
-- **Business names for matching**: `normaliseBusinessName` strips legal forms and splits "t/a" and "ATF" names.
+- **Business names for matching**: `normaliseBusinessName` strips legal forms and splits "t/a" and "ATF" names, and `businessNameSimilarity` scores how alike two names are.
 - **Caching with Keyv**: records are cached for 90 days by default, in memory or in Redis, Postgres, SQLite or Workers KV.
 - **Runs anywhere**: Node 20+, Bun, browsers and Cloudflare Workers. It uses only standard web APIs.
 
@@ -368,6 +368,18 @@ In order, it:
 4. drops the words pty, proprietary, ltd, limited, p/l, inc and co wherever they appear, then a leading "the", then an "and" left at the end ("Smith & Co").
 
 Empty results are left out, and a name that appears twice is kept once.
+
+`businessNameSimilarity(a, b)` scores how alike two business names are, from 0 to 1, so a buyer's name read from an invoice can be checked against the name you expect:
+
+```ts
+import { businessNameSimilarity } from "@nexustech/au-business";
+
+businessNameSimilarity("Acme Pty Ltd", "ACME P/L"); // 1
+businessNameSimilarity("Acme Building Supplies Pty Ltd", "Acme Bulding Supplies"); // ≈ 0.95
+businessNameSimilarity("J. Smith", "Acme Building Supplies Pty Ltd"); // ≈ 0.14
+```
+
+Both names are normalised with `normaliseBusinessName` first. Each pair of forms is scored as one minus the edit (Levenshtein) distance over the length of the longer form, counted in Unicode code points, and the best pair wins. The score is the same in either order, names with no characters in common score 0, and an empty name, or one that normalises to nothing (such as "Pty Ltd"), scores 0 against anything. Pick the threshold that suits your use: 0.9 allows about one typing slip in a name of twenty-odd letters.
 
 `normaliseAbrSearchResults` and `normaliseNzbnSearchResults` turn search responses into `BusinessSearchResult`s: `{ scheme, id, name, nameType, status, active, score, location }`.
 

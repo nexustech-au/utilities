@@ -42,3 +42,57 @@ export function normaliseBusinessName(name: string): string[] {
   }
   return names;
 }
+
+/**
+ * Score how alike two business names are, from 0 (nothing alike) to 1 (the
+ * same). Both names go through {@link normaliseBusinessName} first, so case,
+ * punctuation, "&", a leading "the" and legal forms such as "Pty Ltd" don't
+ * count. When a name holds more than one form ("A t/a B"), the best score over
+ * every pair of forms is returned.
+ *
+ * The score for two forms is one minus their Levenshtein distance (counted in
+ * Unicode code points) divided by the length of the longer form. It is the
+ * same whichever order the names are given in. An empty name, or one that
+ * normalises to nothing, scores 0.
+ *
+ * ```ts
+ * businessNameSimilarity("Acme Pty Ltd", "ACME P/L"); // 1
+ * businessNameSimilarity("Acme Building Supplies Pty Ltd", "Acme Bulding Supplies"); // ≈ 0.95
+ * ```
+ */
+export function businessNameSimilarity(a: string, b: string): number {
+  let best = 0;
+  for (const left of normaliseBusinessName(a)) {
+    for (const right of normaliseBusinessName(b)) {
+      best = Math.max(best, formSimilarity(left, right));
+      if (best === 1) return 1;
+    }
+  }
+  return best;
+}
+
+function formSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  const left = Array.from(a);
+  const right = Array.from(b);
+  const longest = Math.max(left.length, right.length);
+  return 1 - levenshtein(left, right) / longest;
+}
+
+/** Edits (insert, delete, substitute) to turn one sequence into the other. */
+function levenshtein(a: readonly string[], b: readonly string[]): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const substitution = (previous[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      current[j] = Math.min(
+        (previous[j] as number) + 1,
+        (current[j - 1] as number) + 1,
+        substitution,
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length] as number;
+}

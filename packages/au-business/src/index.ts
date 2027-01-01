@@ -59,7 +59,7 @@ export {
 } from "./gs1";
 export type { FetchLike } from "./http";
 export { type IdentifierMatch, type IdentifierType, identify } from "./identify";
-export { normaliseBusinessName } from "./names";
+export { businessNameSimilarity, normaliseBusinessName } from "./names";
 export {
   formatIrdNumber,
   IRD_NUMBER_RANGE,

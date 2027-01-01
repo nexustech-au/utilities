@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normaliseBusinessName } from "../src/index";
+import { businessNameSimilarity, normaliseBusinessName } from "../src/index";
 
 describe("normaliseBusinessName", () => {
   test.each([
@@ -44,5 +44,72 @@ describe("normaliseBusinessName", () => {
     const abr = normaliseBusinessName("J SMITH PTY LTD ATF SMITH TRUST T/A SMITHS PLUMBING");
     expect(printed).toEqual(["smiths plumbing"]);
     expect(abr).toContain("smiths plumbing");
+  });
+});
+
+describe("businessNameSimilarity", () => {
+  test.each([
+    ["Acme Pty Ltd", "ACME"],
+    ["The Acme Company Pty. Limited", "acme company p/l"],
+    ["Smith & Sons Limited", "Smith and Sons"],
+    ["Joe’s Café", "JOES CAFE\u0301"],
+  ])("%p and %p are the same once normalised", (a, b) => {
+    expect(businessNameSimilarity(a, b)).toBe(1);
+  });
+
+  test("a small typing difference scores high", () => {
+    const score = businessNameSimilarity("Acme Building Supplies Pty Ltd", "Acme Bulding Supplies");
+    expect(score).toBeGreaterThanOrEqual(0.9);
+    expect(score).toBeLessThan(1);
+    expect(score).toBeCloseTo(1 - 1 / 22);
+  });
+
+  test("a person's name against a business name scores low", () => {
+    expect(businessNameSimilarity("J. Smith", "Acme Building Supplies Pty Ltd")).toBeLessThan(0.5);
+  });
+
+  test("names with nothing in common score 0", () => {
+    expect(businessNameSimilarity("Acme", "Bob's Toyshop")).toBe(0);
+    expect(businessNameSimilarity("abc", "xyz pty ltd")).toBe(0);
+  });
+
+  test("the score is the same in either order", () => {
+    const pairs: [string, string][] = [
+      ["Acme Building Supplies Pty Ltd", "Acme Bulding Supplies"],
+      ["J. Smith", "Acme Building Supplies Pty Ltd"],
+      ["Bob T/A Bob's Bikes", "Bobs Bicycles"],
+      ["kitten", "sitting"],
+    ];
+    for (const [a, b] of pairs) {
+      expect(businessNameSimilarity(a, b)).toBe(businessNameSimilarity(b, a));
+    }
+  });
+
+  test("the best pair of forms wins", () => {
+    expect(
+      businessNameSimilarity(
+        "J. Smith ATF The Smith Trust T/A Smith's Plumbing",
+        "Smiths Plumbing",
+      ),
+    ).toBe(1);
+    expect(businessNameSimilarity("Bob T/A Bob's Bikes", "Bobs Bike")).toBeCloseTo(1 - 1 / 10);
+    expect(businessNameSimilarity("Bob T/A Bob's Bikes", "Bobs Bike")).toBeGreaterThan(
+      businessNameSimilarity("Bob", "Bobs Bike"),
+    );
+  });
+
+  test("counts code points, not UTF-16 units", () => {
+    // One substitution in a 5-code-point name.
+    expect(businessNameSimilarity("𝒜cme1", "𝒜cme2")).toBeCloseTo(0.8);
+  });
+
+  test.each([
+    ["", "Acme"],
+    ["Acme", ""],
+    ["", ""],
+    ["Pty Ltd", "Pty Ltd"],
+    ["The", "Acme"],
+  ])("%p against %p scores 0", (a, b) => {
+    expect(businessNameSimilarity(a, b)).toBe(0);
   });
 });
