@@ -99,8 +99,11 @@ describe("businessNameSimilarity", () => {
   });
 
   test("counts code points, not UTF-16 units", () => {
-    // One substitution in a 5-code-point name.
-    expect(businessNameSimilarity("𝒜cme1", "𝒜cme2")).toBeCloseTo(0.8);
+    // "𠮷" (U+20BB7) is a letter outside the BMP that NFKC leaves alone, so it
+    // survives normalising as one code point but two UTF-16 units.
+    expect(normaliseBusinessName("𠮷a")).toEqual(["𠮷a"]);
+    // One substitution in 2 code points gives 0.5; by UTF-16 units it would be 1 - 1/3.
+    expect(businessNameSimilarity("𠮷a", "𠮷b")).toBeCloseTo(0.5);
   });
 
   test.each([
